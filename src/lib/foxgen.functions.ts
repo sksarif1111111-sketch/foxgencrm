@@ -52,6 +52,21 @@ export const getFoxgenWorkspace = createServerFn({ method: "GET" })
     }));
   });
 
+export const getFoxgenTodayMembers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const rows: FoxgenOrder[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const result = await context.supabase.from("store_records").select("*")
+        .eq("integration_id", "foxgen").eq("entity", "customers")
+        .order("external_id").range(offset, offset + 999);
+      if (result.error) throw new Error("Could not load today's Store members.");
+      rows.push(...(result.data ?? []));
+      if (!result.data || result.data.length < 1000) break;
+    }
+    return rows;
+  });
+
 export const getFoxgenPaymentProof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>

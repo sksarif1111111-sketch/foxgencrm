@@ -1,3 +1,9 @@
+# Phone Today screen
+- [ ] Add four tappable Today totals and focused lists with coupon/country order cards.
+- [ ] Reuse secure proof viewing and confirmed delivery in a one-tap phone sheet.
+- [ ] Display read-only Store broadcast stats when available; never invent missing totals.
+- [ ] Test Today rules and verify signed-in phone workflows.
+
 # New Store workflows
 - [x] Connect customer search and new snapshot fields, durable CRM message receipts and private top-up proofs.
 - [x] Add confirmed Store messaging, wallet adjustments and approve-and-deliver forms without persisting credentials.

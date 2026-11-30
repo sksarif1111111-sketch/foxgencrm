@@ -8,6 +8,7 @@ import {
   getFoxgenOrderActivity,
   getFoxgenConnection,
   getFoxgenWorkspace,
+  getFoxgenTodayMembers,
 } from "./foxgen.functions";
 import type { FoxgenFilters } from "./foxgen-orders";
 import type { FoxgenCustomerFilters } from "./foxgen-customers";
@@ -24,6 +25,11 @@ export const foxgenCustomerListOptions = (filters: FoxgenCustomerFilters) =>
     queryFn: () => getFoxgenCustomers({ data: filters }),
     refetchInterval: 15000,
   });
+export const foxgenTodayMembersOptions = queryOptions({
+  queryKey: ["foxgen", "today-members"],
+  queryFn: () => getFoxgenTodayMembers(),
+  refetchInterval: 15000,
+});
 export const foxgenCustomerDetailOptions = (id: string) =>
   queryOptions({
     queryKey: ["foxgen", "customers", "detail", id],
