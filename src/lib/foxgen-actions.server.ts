@@ -81,8 +81,11 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
   const record = body && typeof body === "object" && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : null;
-  const code = safeText(record?.["code"] ?? record?.["error_code"], 80) ?? undefined;
-  const rawMessage = safeText(record?.["message"] ?? record?.["error"]);
+  const rawError = safeText(record?.["error"], 300);
+  const errorAsCode = rawError && /^[A-Z][A-Z0-9_]{1,79}$/.test(rawError) ? rawError : undefined;
+  const explicitCode = safeText(record?.["code"] ?? record?.["error_code"], 80) ?? undefined;
+  const code = errorAsCode ?? explicitCode;
+  const rawMessage = safeText(record?.["message"]) ?? (errorAsCode ? null : rawError);
   const channels = record ? extractOutcomes(record["channels"]) : undefined;
   const delivery = record ? extractOutcomes(record["delivery"]) : undefined;
   const outcomeMap = delivery ?? channels;

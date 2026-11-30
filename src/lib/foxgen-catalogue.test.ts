@@ -15,9 +15,54 @@ const product = { id: "p-1", name: "License", description: "One seat", selling_p
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("one-way Store catalogue push", () => {
-  it("maps the selling price and stock exactly and sends no publication flag", () => {
-    expect(catalogueAction(product)).toEqual({ action: "upsert_product", reseller_product_id: "p-1", name: "License", short_description: "One seat", price_usdt: 12, stock_quantity: 3, image_url: null });
-    expect(catalogueAction({ ...product, image_url: "https://example.test/product.jpg" }).image_url).toBe("https://example.test/product.jpg");
+  it("sends exact Store contract, omits nulls, and includes INR/Stars only when known", () => {
+    expect(catalogueAction(product)).toEqual({
+      action: "upsert_product",
+      reseller_product_id: "p-1",
+      name: "License",
+      short_description: "One seat",
+      price_usdt: 12,
+      stock_quantity: 3,
+    });
+    const minimal = catalogueAction({
+      id: "p-null",
+      name: "Minimal",
+      description: null,
+      selling_price: 9,
+      stock_count: null,
+      image_url: null,
+      price_inr: null,
+      price_stars: null,
+    });
+    expect(minimal).toEqual({
+      action: "upsert_product",
+      reseller_product_id: "p-null",
+      name: "Minimal",
+      price_usdt: 9,
+    });
+    expect("short_description" in minimal).toBe(false);
+    expect("stock_quantity" in minimal).toBe(false);
+    expect("price_inr" in minimal).toBe(false);
+    expect("price_stars" in minimal).toBe(false);
+    expect("image_url" in minimal).toBe(false);
+    expect(
+      catalogueAction({
+        ...product,
+        price_inr: 999,
+        price_stars: 450,
+        image_url: "https://example.test/product.jpg",
+      }),
+    ).toEqual({
+      action: "upsert_product",
+      reseller_product_id: "p-1",
+      name: "License",
+      short_description: "One seat",
+      price_usdt: 12,
+      price_inr: 999,
+      price_stars: 450,
+      stock_quantity: 3,
+      image_url: "https://example.test/product.jpg",
+    });
   });
   it("attempts every product once with the existing action key, continuing after rejection", async () => {
     vi.stubEnv("SHOP_CRM_ACTION_KEY", "test-fixture");
@@ -25,7 +70,10 @@ describe("one-way Store catalogue push", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetcher = vi.fn().mockResolvedValueOnce(new Response("rejected", { status: 422 })).mockResolvedValueOnce(Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetcher);
-    expect(await pushFoxgenCatalogue([product, { ...product, id: "p-2" }])).toEqual({ pushed: 1, failed: 1 });
+    const result = await pushFoxgenCatalogue([product, { ...product, id: "p-2" }]);
+    expect(result).toMatchObject({ pushed: 1, failed: 1 });
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]?.product_id).toBe("p-1");
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxgenofficial.lovable.app/api/public/shop/v1/actions");
     expect(fetcher.mock.calls[0]?.[1].headers.Authorization).toBe("Bearer test-fixture");
@@ -43,7 +91,7 @@ describe("one-way Store catalogue push", () => {
       return Promise.reject(new Error("timeout"));
     });
     vi.stubGlobal("fetch", fetcher);
-    expect(await syncProducts(db)).toEqual({ count: 1, shopPush: { pushed: 0, failed: 1 } });
+    expect(await syncProducts(db)).toMatchObject({ count: 1, shopPush: { pushed: 0, failed: 1 } });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ ...catalogueAction(product), image_url: "https://example.test/product.jpg" });
   });

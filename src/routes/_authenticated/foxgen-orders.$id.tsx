@@ -50,7 +50,7 @@ import {
   type FoxgenOrder,
 } from "@/lib/foxgen-orders";
 import type { Json } from "@/integrations/supabase/types";
-import { customerExternalId } from "@/lib/foxgen-customers";
+import { customerExternalId, snapshotNumber } from "@/lib/foxgen-customers";
 import { FoxgenOrderActivity } from "@/components/crm/FoxgenOrderActivity";
 import { FoxgenPaymentEvidence } from "@/components/crm/FoxgenPaymentEvidence";
 import {
@@ -245,6 +245,35 @@ function FoxgenDetail() {
           <Field label="Order ID" value={d["order_number"] ?? o.external_id} />
           <Field label="External Store ID" value={o.external_id} />
           <Field label="Total amount" value={moneyLabel(o.amount, o.currency)} />
+          <Field
+            label="Subtotal"
+            value={
+              snapshotNumber(o.data, "subtotal") !== null
+                ? moneyLabel(snapshotNumber(o.data, "subtotal"), o.currency)
+                : null
+            }
+          />
+          <Field
+            label="Coupon code"
+            value={
+              typeof d["coupon_code"] === "string" && d["coupon_code"].trim()
+                ? d["coupon_code"].trim()
+                : null
+            }
+          />
+          <Field
+            label="Discount"
+            value={
+              (snapshotNumber(o.data, "discount") ?? snapshotNumber(o.data, "discount_amount")) !==
+              null
+                ? moneyLabel(
+                    snapshotNumber(o.data, "discount") ??
+                      snapshotNumber(o.data, "discount_amount"),
+                    o.currency,
+                  )
+                : null
+            }
+          />
           <Field label="Currency" value={o.currency} />
           <Field label="Created" value={date(d["created_at"] ?? d["order_created_at"])} />
           <Field label="Last updated" value={date(o.source_updated_at)} />

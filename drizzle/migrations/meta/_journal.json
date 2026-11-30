@@ -29,6 +29,13 @@
       "when": 1795585737603,
       "tag": "0003_store_customer_message_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796039419407,
+      "tag": "0004_create_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

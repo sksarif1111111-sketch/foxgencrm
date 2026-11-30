@@ -6,7 +6,7 @@ import { computeSellingPrice, effectiveMarkup, formatMoney } from "./pricing";
 import { settingNumber, withDefaults, type Settings } from "./settings-keys";
 import { esc, sendMessage } from "./telegram.server";
 import { errorMessage, logger } from "./logger";
-import { pushFoxgenCatalogue } from "./foxgen-catalogue.server";
+import { pushFoxgenCatalogue, type CataloguePushResult } from "./foxgen-catalogue.server";
 
 type Admin = SupabaseClient<Database>;
 
@@ -28,7 +28,7 @@ async function setMeta(db: Admin, key: string, value: string) {
 }
 
 /** Pull catalog from supplier and upsert, keeping per-product markup overrides. */
-export async function syncProducts(db: Admin): Promise<{ count: number; shopPush: { pushed: number; failed: number } }> {
+export async function syncProducts(db: Admin): Promise<{ count: number; shopPush: CataloguePushResult }> {
   const api = new ResellerAPI(db);
   const [products, settings, existingRes] = await Promise.all([
     api.getProducts(),
@@ -62,7 +62,7 @@ export async function syncProducts(db: Admin): Promise<{ count: number; shopPush
   if (stale.length) await db.from("products").update({ is_active: false }).in("id", stale);
   await setMeta(db, "products_synced_at", now);
   // Native sync is complete before the optional, separate Store push begins.
-  let shopPush = { pushed: 0, failed: rows.length };
+  let shopPush: CataloguePushResult = { pushed: 0, failed: rows.length, failures: [] };
   try {
     const images = new Map(products.map((product) => [product.id, product.image_url ?? null]));
     shopPush = await pushFoxgenCatalogue(rows.map((row) => ({ ...row, image_url: images.get(row.id) ?? null })));

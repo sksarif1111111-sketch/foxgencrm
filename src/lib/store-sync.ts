@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const STORE_ENTITIES = ["orders", "payments", "customers", "products", "refunds", "expenses", "inventory"] as const;
-export const STORE_URL = "https://foxgenofficial.lovable.app";
 export const SyncSchema = z.object({
   records: z.array(z.object({
     entity: z.enum(STORE_ENTITIES),

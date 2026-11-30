@@ -18,7 +18,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FoxgenCustomerSearch, memberNumber, walletBalance } from "@/lib/foxgen-customers";
+import {
+  customerCountryLabel,
+  customerFullName,
+  FoxgenCustomerSearch,
+  memberNumber,
+  walletBalance,
+} from "@/lib/foxgen-customers";
 import { orderData, text } from "@/lib/foxgen-orders";
 import {
   Select,
@@ -76,7 +82,7 @@ function FoxgenCustomers() {
           </Button>
         }
       />
-      <div className="mb-4 grid gap-3 rounded-lg border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="mb-4 grid gap-3 rounded-lg border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_180px_180px]">
         <div>
           <Label htmlFor="fg-customer-search" className="mb-2 block">
             Search
@@ -125,6 +131,33 @@ function FoxgenCustomers() {
             </SelectContent>
           </Select>
         </div>
+        <div>
+          <Label className="mb-2 block">Country</Label>
+          <Select
+            value={search.country ?? "all"}
+            onValueChange={(value) =>
+              navigate({
+                search: (previous) => ({
+                  ...previous,
+                  page: undefined,
+                  country: value === "all" ? undefined : value,
+                }),
+              })
+            }
+          >
+            <SelectTrigger aria-label="Filter members by country">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All countries</SelectItem>
+              {query.data.countries.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       {query.isRefetchError && (
         <p role="alert" className="mb-4 text-sm text-destructive">
@@ -135,7 +168,7 @@ function FoxgenCustomers() {
         <section className="rounded-lg border bg-card py-12 text-center">
           <Users className="mx-auto mb-4 size-8 text-muted-foreground" />
           <h2 className="text-lg font-semibold">
-            {search.q || (search.orders && search.orders !== "all")
+            {search.q || (search.orders && search.orders !== "all") || search.country
               ? "No matching members"
               : "No FoxGen members yet"}
           </h2>
@@ -147,6 +180,7 @@ function FoxgenCustomers() {
               <TableRow>
                 <TableHead>Member ID</TableHead>
                 <TableHead>Member</TableHead>
+                <TableHead>Country</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Telegram</TableHead>
                 <TableHead>Wallet</TableHead>
@@ -158,6 +192,7 @@ function FoxgenCustomers() {
             <TableBody>
               {query.data.rows.map((customer) => {
                 const data = orderData(customer.data);
+                const country = customerCountryLabel(customer.data);
                 return (
                   <TableRow key={customer.external_id}>
                     <TableCell className="figure whitespace-nowrap">
@@ -175,13 +210,13 @@ function FoxgenCustomers() {
                         params={{ id: customer.external_id }}
                         className="font-medium text-primary hover:underline"
                       >
-                        {customer.name ||
-                          text(data["name"] ?? data["customer_name"] ?? customer.external_id)}
+                        {customerFullName(customer)}
                       </Link>
                       <p className="figure mt-1 break-all text-xs text-muted-foreground">
                         {customer.external_id}
                       </p>
                     </TableCell>
+                    <TableCell className="whitespace-nowrap">{country ?? "—"}</TableCell>
                     <TableCell className="min-w-32 max-w-64 break-all">
                       {text(data["email"] ?? data["customer_email"])}
                     </TableCell>

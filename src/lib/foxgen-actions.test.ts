@@ -124,7 +124,7 @@ describe("FoxGen Store action boundary", () => {
       "fetch",
       vi.fn().mockResolvedValue(
         Response.json(
-          { code: "INSUFFICIENT_BALANCE", message: "Not enough balance" },
+          { ok: false, error: "INSUFFICIENT_BALANCE", message: "Not enough balance" },
           { status: 400 },
         ),
       ),
@@ -144,7 +144,9 @@ describe("FoxGen Store action boundary", () => {
       vi.fn().mockResolvedValue(
         Response.json(
           {
-            code: "DELIVERY_FAILED",
+            ok: false,
+            error: "DELIVERY_FAILED",
+            message: "Could not deliver order",
             delivery: { telegram: "bot_blocked", email: "no_email" },
           },
           { status: 422 },
@@ -161,7 +163,10 @@ describe("FoxGen Store action boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        Response.json({ code: "REQUEST_IN_PROGRESS" }, { status: 409 }),
+        Response.json(
+          { ok: false, error: "REQUEST_IN_PROGRESS", message: "Already running" },
+          { status: 409 },
+        ),
       ),
     );
     expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
@@ -173,7 +178,10 @@ describe("FoxGen Store action boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        Response.json({ code: "ORDER_STATE_CONFLICT" }, { status: 409 }),
+        Response.json(
+          { ok: false, error: "ORDER_STATE_CONFLICT", message: "Order already delivered" },
+          { status: 409 },
+        ),
       ),
     );
     expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
@@ -185,7 +193,10 @@ describe("FoxGen Store action boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        Response.json({ code: "DUPLICATE_REQUEST", message: "Already processed" }, { status: 409 }),
+        Response.json(
+          { ok: false, error: "DUPLICATE_REQUEST", message: "Already processed" },
+          { status: 409 },
+        ),
       ),
     );
     const otherConflict = await callFoxgenAction({ action: "approve", order_id: "FG-001234" });
@@ -193,6 +204,19 @@ describe("FoxGen Store action boundary", () => {
     expect(otherConflict.ok ? "" : otherConflict.error.toLowerCase()).not.toContain(
       "order has changed",
     );
+
+    // Also supports body.code when body.error is not a code.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({ ok: false, code: "INSUFFICIENT_BALANCE", message: "Low funds" }, { status: 400 }),
+      ),
+    );
+    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
+      ok: false,
+      code: "INSUFFICIENT_BALANCE",
+      error: "Wallet balance is too low",
+    });
   });
   it("uses STORE_BASE_URL when configured and defaults to foxgenofficial.lovable.app", async () => {
     vi.stubEnv("STORE_BASE_URL", "https://staging-store.example.com/");

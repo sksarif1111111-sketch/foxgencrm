@@ -5,10 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { foxgenConnectionOptions } from "@/lib/foxgen-queries";
-import { STORE_URL } from "@/lib/store-sync";
 
-const syncUrl = "https://foxgencrm.lovable.app/api/public/store/sync";
-const buildSetup = (storeUrl: string) => `Connect FOXGEN AI STORE to the existing FoxGen CRM, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
+const buildSetup = (storeUrl: string, syncUrl: string) => `Connect FOXGEN AI STORE to the existing FoxGen CRM, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
 CRM sync URL: ${syncUrl}
 Use the owner's existing inbound sync key as server-only FOXGEN_CRM_API_KEY. Never send the login password. Do not rotate the key automatically.
 POST JSON { records: [...] } with Authorization: Bearer <sync key>; maximum 100 records and 256 KB per batch.
@@ -27,8 +25,9 @@ export function FoxgenConnectionSetup() {
   const query = useQuery(foxgenConnectionOptions);
   const data = query.data;
   async function copy() {
+    if (!data?.storeUrl || !data?.crmSyncUrl) return;
     try {
-      await navigator.clipboard.writeText(buildSetup(data?.storeUrl ?? STORE_URL));
+      await navigator.clipboard.writeText(buildSetup(data.storeUrl, data.crmSyncUrl));
       toast.success("Store connection instructions copied");
     } catch {
       toast.error("Could not copy. Try again from your browser.");
@@ -48,7 +47,7 @@ export function FoxgenConnectionSetup() {
             <RefreshCw className={query.isFetching ? "animate-spin" : ""} />
             Check connection
           </Button>
-          <Button variant="outline" size="sm" onClick={copy}>
+          <Button variant="outline" size="sm" onClick={copy} disabled={!data?.storeUrl || !data?.crmSyncUrl}>
             <Copy />
             Copy Store setup
           </Button>

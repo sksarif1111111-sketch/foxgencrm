@@ -7,9 +7,78 @@ export const FoxgenCustomerSearch = z.object({
     z.string().max(100).optional().catch(undefined),
   ),
   orders: z.enum(["all", "with", "without"]).optional().catch(undefined),
+  country: z.string().trim().max(60).optional().catch(undefined),
   page: z.number().int().min(0).optional().catch(undefined),
 });
 export type FoxgenCustomerFilters = z.infer<typeof FoxgenCustomerSearch>;
+
+export function countryFlag(code: string | null | undefined): string {
+  if (!code || !/^[A-Za-z]{2}$/.test(code)) return "";
+  const upper = code.toUpperCase();
+  return String.fromCodePoint(
+    0x1f1e6 + upper.charCodeAt(0) - 65,
+    0x1f1e6 + upper.charCodeAt(1) - 65,
+  );
+}
+
+export function customerCountryCode(data: FoxgenOrder["data"]): string | null {
+  const d = orderData(data);
+  const rawCode = typeof d["country_code"] === "string" ? d["country_code"].trim() : "";
+  if (/^[A-Za-z]{2}$/.test(rawCode)) return rawCode.toUpperCase();
+  const rawCountry = typeof d["country"] === "string" ? d["country"].trim() : "";
+  if (/^[A-Za-z]{2}$/.test(rawCountry)) return rawCountry.toUpperCase();
+  return null;
+}
+
+export function customerCountryKey(data: FoxgenOrder["data"]): string | null {
+  const code = customerCountryCode(data);
+  if (code) return code;
+  const d = orderData(data);
+  const raw = typeof d["country_name"] === "string"
+    ? d["country_name"].trim()
+    : typeof d["country"] === "string"
+      ? d["country"].trim()
+      : "";
+  return raw || null;
+}
+
+export function customerCountryLabel(data: FoxgenOrder["data"]): string | null {
+  const d = orderData(data);
+  const code = customerCountryCode(data);
+  const explicitName =
+    typeof d["country_name"] === "string" && d["country_name"].trim()
+      ? d["country_name"].trim()
+      : typeof d["country"] === "string" && d["country"].trim() && !/^[A-Za-z]{2}$/.test(d["country"].trim())
+        ? d["country"].trim()
+        : null;
+  let regionName = explicitName;
+  if (!regionName && code) {
+    try {
+      const display = new Intl.DisplayNames(["en"], { type: "region" }).of(code);
+      if (display && display !== code) regionName = display;
+    } catch {
+      regionName = null;
+    }
+  }
+  const flag = countryFlag(code);
+  const textLabel = regionName ?? code;
+  if (!textLabel) return null;
+  return flag ? `${flag} ${textLabel}` : textLabel;
+}
+
+export function customerFullName(
+  customer: Pick<FoxgenOrder, "name" | "external_id" | "data">,
+): string {
+  const d = orderData(customer.data);
+  const first = typeof d["first_name"] === "string" ? d["first_name"].trim() : "";
+  const last = typeof d["last_name"] === "string" ? d["last_name"].trim() : "";
+  const combined = [first, last].filter(Boolean).join(" ");
+  if (combined) return combined;
+  if (customer.name.trim()) return customer.name.trim();
+  const fallback = d["name"] ?? d["customer_name"];
+  if (typeof fallback === "string" && fallback.trim()) return fallback.trim();
+  return customer.external_id;
+}
 
 export function snapshotNumber(data: FoxgenOrder["data"], key: string): number | null {
   const value = orderData(data)[key];

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Copy, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { foxgenConnectionOptions } from "@/lib/foxgen-queries";
 import { rotateStoreKey } from "@/lib/store-sync.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,8 @@ export function StoreSyncKeySettings() {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const connection = useQuery(foxgenConnectionOptions);
+  const syncEndpoint = connection.data?.crmSyncUrl ?? "";
   const integration = useQuery({
     queryKey: ["store-integration"],
     queryFn: async () => {
@@ -58,8 +61,8 @@ export function StoreSyncKeySettings() {
       <div className="space-y-2">
         <Label htmlFor="settings-sync-endpoint">CRM sync URL</Label>
         <div className="flex gap-2">
-          <Input id="settings-sync-endpoint" readOnly className="min-w-0 font-mono" value="https://foxgencrm.lovable.app/api/public/store/sync" />
-          <Button size="icon" variant="outline" aria-label="Copy CRM sync URL" title="Copy CRM sync URL" onClick={() => copy("https://foxgencrm.lovable.app/api/public/store/sync", "CRM sync URL copied")}><Copy /></Button>
+          <Input id="settings-sync-endpoint" readOnly className="min-w-0 font-mono" value={syncEndpoint} placeholder="Loading sync URL…" />
+          <Button size="icon" variant="outline" aria-label="Copy CRM sync URL" title="Copy CRM sync URL" disabled={!syncEndpoint} onClick={() => copy(syncEndpoint, "CRM sync URL copied")}><Copy /></Button>
         </div>
       </div>
       {key && <div className="space-y-3 border-t pt-4">

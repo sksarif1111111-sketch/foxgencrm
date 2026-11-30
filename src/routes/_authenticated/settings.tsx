@@ -21,6 +21,7 @@ import { settingBool, settingNumber } from "@/lib/settings-keys";
 import { botStatus, registerWebhook, sendOwnerTest } from "@/lib/crm.functions";
 import { FoxgenConnectionCard } from "@/components/crm/FoxgenMetrics";
 import { StoreSyncKeySettings } from "@/components/crm/StoreSyncKeySettings";
+import { PushNotificationSettings } from "@/components/crm/PushNotificationSettings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -116,6 +117,9 @@ function SettingsPage() {
       />
       <div className="mb-6">
         <StoreSyncKeySettings />
+      </div>
+      <div className="mb-6">
+        <PushNotificationSettings />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 lg:col-span-2">

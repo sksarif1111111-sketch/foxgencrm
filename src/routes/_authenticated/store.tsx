@@ -21,12 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { rotateStoreKey, setStoreEnabled } from "@/lib/store-sync.functions";
-import { STORE_ENTITIES, STORE_URL } from "@/lib/store-sync";
+import { STORE_ENTITIES } from "@/lib/store-sync";
 import type { Database } from "@/integrations/supabase/types";
 import { FoxgenConnectionCard } from "@/components/crm/FoxgenMetrics";
 import { visibleStoreFields } from "@/lib/foxgen-presentation";
 import { customerExternalId } from "@/lib/foxgen-customers";
 import { FoxgenConnectionSetup } from "@/components/crm/FoxgenConnectionSetup";
+import { foxgenConnectionOptions } from "@/lib/foxgen-queries";
 
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({
@@ -49,11 +50,6 @@ export const Route = createFileRoute("/_authenticated/store")({
 });
 
 type StoreRecord = Database["public"]["Tables"]["store_records"]["Row"];
-const endpoints = {
-  live: "https://foxgencrm.lovable.app/api/public/store/sync",
-  preview:
-    "https://project--89ef405a-3b92-4a46-a34f-3186c0336acf-dev.lovable.app/api/public/store/sync",
-};
 const labels = {
   orders: "Orders",
   payments: "Payments",
@@ -76,6 +72,11 @@ function StorePage() {
   const [term, setTerm] = useState("");
   const [selected, setSelected] = useState<StoreRecord | null>(null);
   const [target, setTarget] = useState<"live" | "preview">("live");
+  const connection = useQuery(foxgenConnectionOptions);
+  const endpoints = {
+    live: connection.data?.crmSyncUrl ?? "",
+    preview: connection.data?.crmPreviewSyncUrl ?? "",
+  };
   const integration = useQuery({
     queryKey: ["store-integration"],
     queryFn: async () => {
@@ -137,7 +138,7 @@ function StorePage() {
     <>
       <PageHeader
         title="Store Connection"
-        description={d?.store_url || STORE_URL}
+        description={d?.store_url || connection.data?.storeUrl || undefined}
         actions={
           <Button
             variant="outline"

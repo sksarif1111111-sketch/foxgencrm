@@ -26,6 +26,8 @@ import { foxgenCustomerDetailOptions } from "@/lib/foxgen-queries";
 import { FoxgenCustomerActions, type MessageReceipt } from "@/components/crm/FoxgenCustomerActions";
 import { FoxgenPaymentEvidence } from "@/components/crm/FoxgenPaymentEvidence";
 import {
+  customerCountryLabel,
+  customerFullName,
   memberNumber,
   walletBalance,
   snapshotNumber,
@@ -74,7 +76,8 @@ function FoxgenCustomerProfile() {
     );
   const data = orderData(customer.data);
   const balance = walletBalance(customer.data);
-  const name = customer.name || text(data["name"] ?? data["customer_name"] ?? customer.external_id);
+  const name = customerFullName(customer);
+  const country = customerCountryLabel(customer.data);
   const balanceLabel = moneyLabel(
     balance,
     typeof data["wallet_currency"] === "string"
@@ -105,6 +108,9 @@ function FoxgenCustomerProfile() {
   const fields = {
     "Customer ID": memberId,
     "External customer ID": customer.external_id,
+    "First name": data["first_name"],
+    "Last name": data["last_name"],
+    Country: country,
     Joined: foxgenDate(data["joined_at"] ?? data["first_seen_at"]),
     "Account email": data["email"] ?? data["customer_email"],
     "Telegram ID": data["telegram_user_id"],
@@ -184,11 +190,12 @@ function FoxgenCustomerProfile() {
             />
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-5">
           {Object.entries({
             "Account email": fields["Account email"],
             "Telegram ID": fields["Telegram ID"],
             "Telegram username": fields["Telegram username"],
+            Country: fields.Country,
             Joined: fields.Joined,
           }).map(([label, value]) => (
             <div key={label} className="min-w-0">

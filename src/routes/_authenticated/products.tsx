@@ -72,6 +72,9 @@ function ProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [bulkMarkup, setBulkMarkup] = useState<string>("");
   const [calc, setCalc] = useState({ cost: "5", markup: "40", qty: "1" });
+  const [pushFailures, setPushFailures] = useState<
+    Array<{ product_id: string; name: string; error: string }>
+  >([]);
 
   async function runSync() {
     setSyncing(true);
@@ -79,6 +82,7 @@ function ProductsPage() {
       const r = await sync();
       if (r.ok) {
         toast.success(`Synced ${r.count} products from supplier`);
+        setPushFailures(r.shopPush.failures ?? []);
         if (r.shopPush.failed)
           toast.warning(
             `CRM catalogue saved. ${r.shopPush.failed} products could not be sent to FoxGen Store. Try syncing again later.`,
@@ -151,6 +155,30 @@ function ProductsPage() {
           </Button>
         }
       />
+      {pushFailures.length > 0 && (
+        <section
+          role="alert"
+          className="mb-5 space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-4 text-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-foreground">
+              FoxGen Store catalogue push failed for {pushFailures.length} product
+              {pushFailures.length === 1 ? "" : "s"}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setPushFailures([])}>
+              Dismiss
+            </Button>
+          </div>
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {pushFailures.map((item) => (
+              <li key={item.product_id} className="break-words">
+                <span className="font-semibold text-foreground">{item.name}</span>{" "}
+                <span className="font-mono">({item.product_id})</span>: {item.error}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border bg-card p-5 shadow-card">

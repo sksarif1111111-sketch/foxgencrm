@@ -10,8 +10,10 @@ import {
   type FoxgenOrder,
 } from "./foxgen-orders";
 import { callFoxgenAction } from "./foxgen-actions.server";
-import { getStoreBaseUrl } from "./store-url.server";
+import { getCrmPreviewSyncUrl, getCrmSyncUrl, getStoreBaseUrl } from "./store-url.server";
 import {
+  customerCountryKey,
+  customerCountryLabel,
   customerOrderCounts,
   FoxgenCustomerSearch,
   memberPayments,
@@ -124,10 +126,11 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
     }
     if (term)
       query = query.or(
-        `name.ilike.%${term}%,external_id.ilike.%${term}%,data->>member_number.ilike.%${term}%,data->>email.ilike.%${term}%,data->>customer_email.ilike.%${term}%,data->>telegram_username.ilike.%${term}%,data->>telegram_user_id.ilike.%${term}%${orderCustomerIds.size ? `,external_id.in.(${[...orderCustomerIds].join(",")})` : ""}`,
+        `name.ilike.%${term}%,external_id.ilike.%${term}%,data->>first_name.ilike.%${term}%,data->>last_name.ilike.%${term}%,data->>member_number.ilike.%${term}%,data->>email.ilike.%${term}%,data->>customer_email.ilike.%${term}%,data->>telegram_username.ilike.%${term}%,data->>telegram_user_id.ilike.%${term}%${orderCustomerIds.size ? `,external_id.in.(${[...orderCustomerIds].join(",")})` : ""}`,
       );
     const page = data.page ?? 0;
-    const filtered = data.orders === "with" || data.orders === "without";
+    const countryFilter = data.country && data.country !== "all" ? data.country.trim().toLowerCase() : null;
+    const filtered = data.orders === "with" || data.orders === "without" || Boolean(countryFilter);
     const customers: FoxgenOrder[] = [];
     let count = 0;
     const start = filtered ? 0 : page * 50;
@@ -142,6 +145,26 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
       count = batch.count ?? 0;
       if (!filtered || !batch.data || batch.data.length < size) break;
     }
+    const countryMap = new Map<string, string>();
+    for (let offset = 0; ; offset += 1000) {
+      const countryBatch = await context.supabase
+        .from("store_records")
+        .select("data")
+        .eq("integration_id", "foxgen")
+        .eq("entity", "customers")
+        .order("external_id")
+        .range(offset, offset + 999);
+      if (countryBatch.error) break;
+      for (const row of countryBatch.data ?? []) {
+        const key = customerCountryKey(row.data);
+        const label = customerCountryLabel(row.data);
+        if (key && label && !countryMap.has(key)) countryMap.set(key, label);
+      }
+      if (!countryBatch.data || countryBatch.data.length < 1000) break;
+    }
+    const countries = [...countryMap.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
     const orders: Pick<
       FoxgenOrder,
       "integration_id" | "entity" | "data" | "status" | "amount" | "currency" | "source_updated_at"
@@ -171,10 +194,15 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
       if (existing) existing.push(order);
       else byCustomer.set(id, [order]);
     }
-    const matching = customers.filter(
-      (customer) =>
-        !filtered || (counts.get(customer.external_id) ?? 0) > 0 === (data.orders === "with"),
-    );
+    const matching = customers.filter((customer) => {
+      if (data.orders === "with" && (counts.get(customer.external_id) ?? 0) === 0) return false;
+      if (data.orders === "without" && (counts.get(customer.external_id) ?? 0) > 0) return false;
+      if (countryFilter) {
+        const key = customerCountryKey(customer.data);
+        if (!key || key.toLowerCase() !== countryFilter) return false;
+      }
+      return true;
+    });
     return {
       rows: (filtered ? matching.slice(page * 50, page * 50 + 50) : matching).map((customer) => {
         const history = byCustomer.get(customer.external_id) ?? [];
@@ -192,6 +220,7 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
         };
       }),
       count: filtered ? matching.length : count,
+      countries,
     };
   });
 
@@ -466,6 +495,8 @@ export const getFoxgenConnection = createServerFn({ method: "GET" })
       integration: integration.data,
       actionsConfigured: Boolean(process.env["SHOP_CRM_ACTION_KEY"]),
       storeUrl: getStoreBaseUrl(),
+      crmSyncUrl: getCrmSyncUrl(),
+      crmPreviewSyncUrl: getCrmPreviewSyncUrl(),
       checkedAt: new Date().toISOString(),
     };
   });
