@@ -1,3 +1,8 @@
+# Delivery email clarity
+- [ ] Highlight delivery emails on customer profiles, order details and order lists; show missing-email warnings.
+- [ ] Show exact order delivery destinations in confirmed Store actions without confusing credential email with recipient email.
+- [ ] Test recipient selection, action payloads and owner phone flows without sending real deliveries.
+
 # Phone Today screen
 - [x] Add four tappable Today totals and focused lists with coupon/country order cards.
 - [x] Reuse secure proof viewing and confirmed delivery in a one-tap phone sheet.
