@@ -57,9 +57,13 @@ export const getFoxgenTodayMembers = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const rows: FoxgenOrder[] = [];
     for (let offset = 0; ; offset += 1000) {
-      const result = await context.supabase.from("store_records").select("*")
-        .eq("integration_id", "foxgen").eq("entity", "customers")
-        .order("external_id").range(offset, offset + 999);
+      const result = await context.supabase
+        .from("store_records")
+        .select("*")
+        .eq("integration_id", "foxgen")
+        .eq("entity", "customers")
+        .order("external_id")
+        .range(offset, offset + 999);
       if (result.error) throw new Error("Could not load today's Store members.");
       rows.push(...(result.data ?? []));
       if (!result.data || result.data.length < 1000) break;
@@ -144,7 +148,8 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
         `name.ilike.%${term}%,external_id.ilike.%${term}%,data->>first_name.ilike.%${term}%,data->>last_name.ilike.%${term}%,data->>member_number.ilike.%${term}%,data->>email.ilike.%${term}%,data->>customer_email.ilike.%${term}%,data->>telegram_username.ilike.%${term}%,data->>telegram_user_id.ilike.%${term}%${orderCustomerIds.size ? `,external_id.in.(${[...orderCustomerIds].join(",")})` : ""}`,
       );
     const page = data.page ?? 0;
-    const countryFilter = data.country && data.country !== "all" ? data.country.trim().toLowerCase() : null;
+    const countryFilter =
+      data.country && data.country !== "all" ? data.country.trim().toLowerCase() : null;
     const filtered = data.orders === "with" || data.orders === "without" || Boolean(countryFilter);
     const customers: FoxgenOrder[] = [];
     let count = 0;

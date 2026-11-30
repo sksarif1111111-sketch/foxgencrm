@@ -26,20 +26,24 @@ import { formatMoney, profitMarginPercent } from "@/lib/pricing";
 import { fetchBalance } from "@/lib/crm.functions";
 import { FoxgenOrderSkeleton } from "@/components/crm/FoxgenOrderSkeleton";
 import { FoxgenKpis } from "@/components/crm/FoxgenMetrics";
-import { FoxgenOrderWorkspace } from "@/components/crm/FoxgenOrderWorkspace";
-import { foxgenWorkspaceOptions } from "@/lib/foxgen-queries";
+import { FoxgenToday } from "@/components/crm/FoxgenToday";
+import { foxgenTodayMembersOptions, foxgenWorkspaceOptions } from "@/lib/foxgen-queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(foxgenWorkspaceOptions),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(foxgenWorkspaceOptions),
+      context.queryClient.ensureQueryData(foxgenTodayMembersOptions),
+    ]),
   head: () => ({
     meta: [
-      { title: "Dashboard — FOXGEN CRM" },
+      { title: "Today — FOXGEN CRM" },
       {
         name: "description",
         content:
           "Review Telegram and website payments, prioritize urgent orders and manage customer delivery.",
       },
-      { property: "og:title", content: "Dashboard — FOXGEN CRM" },
+      { property: "og:title", content: "Today — FOXGEN CRM" },
       {
         property: "og:description",
         content:
@@ -122,7 +126,7 @@ function Dashboard() {
   return (
     <>
       <PageHeader
-        title="Operations overview"
+        title="Today"
         description={new Date().toLocaleDateString(undefined, {
           weekday: "long",
           day: "numeric",
@@ -136,79 +140,79 @@ function Dashboard() {
           </Button>
         }
       />
-      <FoxgenOrderWorkspace />
-      <div className="mb-3 flex items-center gap-2">
-        <CalendarDays className="size-4 text-primary" />
-        <h2 className="text-sm font-extrabold">Today · Native sales</h2>
-      </div>
-      {todayQ.isError && (
-        <p role="alert" className="mb-2 text-sm text-destructive">
-          Today's sales could not be loaded.
-        </p>
-      )}
-      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard
-          tone="primary"
-          label="Today's revenue"
-          icon={<Banknote />}
-          loading={todayQ.isLoading}
-          value={todayQ.isError ? "—" : formatMoney(t?.revenue, sym)}
-          hint={t ? `Cost ${formatMoney(t.cost, sym)}` : undefined}
-        />
-        <StatCard
-          label="Today's profit"
-          icon={<TrendingUp />}
-          loading={todayQ.isLoading}
-          value={todayQ.isError ? "—" : formatMoney(t?.profit, sym)}
-          hint={t ? `${profitMarginPercent(t.profit, t.revenue)}% margin` : undefined}
-        />
-        <StatCard
-          label="Orders today"
-          icon={<ShoppingBag />}
-          loading={todayQ.isLoading}
-          value={t?.order_count ?? "—"}
-          hint={t ? `${t.bot_count} bot · ${t.manual_count} manual` : undefined}
-        />
-        <StatCard
-          label="Supplier balance"
-          icon={<Wallet />}
-          loading={balance.isLoading}
-          value={
-            balance.data?.balance !== null && balance.data?.balance !== undefined
-              ? formatMoney(balance.data.balance, sym)
-              : "—"
-          }
-          hint={
-            <span className="flex items-center justify-between gap-2">
-              <span className="truncate">
-                {balance.data?.error
-                  ? balance.data.error
-                  : balance.data?.checkedAt
-                    ? `Checked ${new Date(balance.data.checkedAt).toLocaleTimeString()}`
-                    : ""}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={balanceRefreshing}
-                onClick={refreshBalance}
-                className="size-6 shrink-0 text-primary"
-                aria-label="Refresh balance"
-                title="Refresh balance"
-              >
-                <RefreshCw className="size-3.5" />
-              </Button>
-            </span>
-          }
-        />
-      </div>
-
+      <FoxgenToday />
       <details className="group border-t pt-4">
         <summary className="flex cursor-pointer list-none items-center gap-2 font-extrabold">
           <ChevronDown className="size-4 text-primary group-open:rotate-180" />
           Native sales & manual operations
         </summary>
         <div className="mt-5">
+          <div className="mb-3 flex items-center gap-2">
+            <CalendarDays className="size-4 text-primary" />
+            <h2 className="text-sm font-extrabold">Today · Native sales</h2>
+          </div>
+          {todayQ.isError && (
+            <p role="alert" className="mb-2 text-sm text-destructive">
+              Today's sales could not be loaded.
+            </p>
+          )}
+          <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard
+              tone="primary"
+              label="Today's revenue"
+              icon={<Banknote />}
+              loading={todayQ.isLoading}
+              value={todayQ.isError ? "—" : formatMoney(t?.revenue, sym)}
+              hint={t ? `Cost ${formatMoney(t.cost, sym)}` : undefined}
+            />
+            <StatCard
+              label="Today's profit"
+              icon={<TrendingUp />}
+              loading={todayQ.isLoading}
+              value={todayQ.isError ? "—" : formatMoney(t?.profit, sym)}
+              hint={t ? `${profitMarginPercent(t.profit, t.revenue)}% margin` : undefined}
+            />
+            <StatCard
+              label="Orders today"
+              icon={<ShoppingBag />}
+              loading={todayQ.isLoading}
+              value={t?.order_count ?? "—"}
+              hint={t ? `${t.bot_count} bot · ${t.manual_count} manual` : undefined}
+            />
+            <StatCard
+              label="Supplier balance"
+              icon={<Wallet />}
+              loading={balance.isLoading}
+              value={
+                balance.data?.balance !== null && balance.data?.balance !== undefined
+                  ? formatMoney(balance.data.balance, sym)
+                  : "—"
+              }
+              hint={
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate">
+                    {balance.data?.error
+                      ? balance.data.error
+                      : balance.data?.checkedAt
+                        ? `Checked ${new Date(balance.data.checkedAt).toLocaleTimeString()}`
+                        : ""}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={balanceRefreshing}
+                    onClick={refreshBalance}
+                    className="size-6 shrink-0 text-primary"
+                    aria-label="Refresh balance"
+                    title="Refresh balance"
+                  >
+                    <RefreshCw className="size-3.5" />
+                  </Button>
+                </span>
+              }
+            />
+          </div>
+
           <Button asChild variant="outline" className="mb-4">
             <Link to="/orders/new">
               <PlusCircle />

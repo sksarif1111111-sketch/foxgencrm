@@ -50,7 +50,7 @@ import {
   type FoxgenOrder,
 } from "@/lib/foxgen-orders";
 import type { Json } from "@/integrations/supabase/types";
-import { customerExternalId, snapshotNumber } from "@/lib/foxgen-customers";
+import { customerCountryLabel, customerExternalId, snapshotNumber } from "@/lib/foxgen-customers";
 import { FoxgenOrderActivity } from "@/components/crm/FoxgenOrderActivity";
 import { FoxgenPaymentEvidence } from "@/components/crm/FoxgenPaymentEvidence";
 import {
@@ -267,14 +267,14 @@ function FoxgenDetail() {
               (snapshotNumber(o.data, "discount") ?? snapshotNumber(o.data, "discount_amount")) !==
               null
                 ? moneyLabel(
-                    snapshotNumber(o.data, "discount") ??
-                      snapshotNumber(o.data, "discount_amount"),
+                    snapshotNumber(o.data, "discount") ?? snapshotNumber(o.data, "discount_amount"),
                     o.currency,
                   )
                 : null
             }
           />
           <Field label="Currency" value={o.currency} />
+          <Field label="Country" value={customerCountryLabel(o.data)} />
           <Field label="Created" value={date(d["created_at"] ?? d["order_created_at"])} />
           <Field label="Last updated" value={date(o.source_updated_at)} />
         </dl>

@@ -28,6 +28,8 @@ import { Badge } from "@/components/ui/badge";
 import { foxgenDate } from "@/components/crm/FoxgenCustomersShared";
 import { moneyLabel, paymentGroup, PAYMENT_GROUPS } from "@/lib/foxgen-presentation";
 import { foxgenListOptions } from "@/lib/foxgen-queries";
+import { customerCountryLabel } from "@/lib/foxgen-customers";
+import { orderCoupon } from "@/lib/foxgen-today";
 
 export const Route = createFileRoute("/_authenticated/foxgen-orders/")({
   validateSearch: FoxgenSearch,
@@ -263,6 +265,12 @@ function FoxgenOrders() {
                     </TableCell>
                     <TableCell className="min-w-32 max-w-56 break-words">
                       {String(d["product_name"] ?? o.name ?? "—")}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Coupon: {orderCoupon(o.data) ?? "Not provided"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Country: {customerCountryLabel(o.data) ?? "Not provided"}
+                      </p>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <FoxgenSource data={d} />

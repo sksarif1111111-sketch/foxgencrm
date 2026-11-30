@@ -1,8 +1,8 @@
 # Phone Today screen
-- [ ] Add four tappable Today totals and focused lists with coupon/country order cards.
-- [ ] Reuse secure proof viewing and confirmed delivery in a one-tap phone sheet.
-- [ ] Display read-only Store broadcast stats when available; never invent missing totals.
-- [ ] Test Today rules and verify signed-in phone workflows.
+- [x] Add four tappable Today totals and focused lists with coupon/country order cards.
+- [x] Reuse secure proof viewing and confirmed delivery in a one-tap phone sheet.
+- [x] Leave an unavailable broadcast placeholder; integration skipped because the Store has no public stats endpoint, as requested.
+- [x] Test Today rules (110 tests passed), lint changed files, and verify owner Today lists and confirmation/cancel at 390px; no overflow at 430, 768 and 1280px. No delivery was sent.
 
 # New Store workflows
 - [x] Connect customer search and new snapshot fields, durable CRM message receipts and private top-up proofs.
