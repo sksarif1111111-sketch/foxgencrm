@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FoxgenDeliveryForm } from "./FoxgenDeliveryForm";
 import { FoxgenCustomerActions } from "./FoxgenCustomerActions";
+import { EmailDeliveryButton } from "./DeliveryEmail";
 import type { FoxgenOrder } from "@/lib/foxgen-orders";
 
 const mocks = vi.hoisted(() => ({ operate: vi.fn(), customer: vi.fn(), invalidate: vi.fn() }));
@@ -43,6 +44,90 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("Store form action safeguards", () => {
+  it("sends the exact Store order email action only after confirmation", async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const emailOrder = {
+      ...order,
+      status: "payment_confirmed",
+      data: {
+        delivery_emails: ["recent@example.test"],
+        customer_email: "login@example.test",
+        confirmed_at: "2026-11-25T10:00:00Z",
+        has_fulfillment: true,
+      },
+    };
+    render(<EmailDeliveryButton order={emailOrder} disabled={false} busy={false} onSend={send} />);
+    fireEvent.click(screen.getByRole("button", { name: "Deliver via Email" }));
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Send Email" }));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith({ action: "deliver_email", order_id: id }),
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it("cancel and missing delivery_emails never send an email action", () => {
+    const send = vi.fn();
+    const emailOrder = {
+      ...order,
+      status: "payment_confirmed",
+      data: {
+        delivery_emails: ["recent@example.test"],
+        confirmed_at: "2026-11-25T10:00:00Z",
+        has_fulfillment: true,
+      },
+    };
+    const view = render(
+      <EmailDeliveryButton order={emailOrder} disabled={false} busy={false} onSend={send} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Deliver via Email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(send).not.toHaveBeenCalled();
+    view.rerender(
+      <EmailDeliveryButton
+        order={{
+          ...emailOrder,
+          data: {
+            customer_email: "login@example.test",
+            confirmed_at: "2026-11-25T10:00:00Z",
+            has_fulfillment: true,
+          },
+        }}
+        disabled={false}
+        busy={false}
+        onSend={send}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Deliver via Email" }));
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("keeps the product credential email separate from Store delivery recipients", async () => {
+    mocks.operate.mockResolvedValue({ ok: true, delivery: { email: "sent", account: "sent" } });
+    const emailOrder = {
+      ...order,
+      data: {
+        channel: "website",
+        delivery_emails: ["recent@example.test"],
+        customer_email: "login@example.test",
+      },
+    };
+    render(<FoxgenDeliveryForm order={emailOrder} verified onDelivered={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Account email/Gmail"), {
+      target: { value: "product@example.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    expect(mocks.operate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(mocks.operate).toHaveBeenCalledTimes(1));
+    expect(mocks.operate.mock.calls[0]?.[0].data).toMatchObject({
+      action: "approve_and_deliver",
+      order_id: id,
+      fields: { account_email: "product@example.test", password: "temporary-test-password" },
+    });
+    expect(mocks.operate.mock.calls[0]?.[0].data).not.toHaveProperty("delivery_emails");
+  });
   it("does not send delivery fields before confirmation, and cancel sends nothing", () => {
     render(<FoxgenDeliveryForm order={order} verified onDelivered={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Password"), {

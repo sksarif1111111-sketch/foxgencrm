@@ -21,7 +21,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { orderData, text } from "@/lib/foxgen-orders";
+import { deliveryEmails, orderData, text } from "@/lib/foxgen-orders";
+import { DeliveryEmail } from "@/components/crm/DeliveryEmail";
 import { foxgenCustomerDetailOptions } from "@/lib/foxgen-queries";
 import { FoxgenCustomerActions, type MessageReceipt } from "@/components/crm/FoxgenCustomerActions";
 import { FoxgenPaymentEvidence } from "@/components/crm/FoxgenPaymentEvidence";
@@ -32,6 +33,7 @@ import {
   walletBalance,
   snapshotNumber,
   telegramChatUrl,
+  recentCustomerDeliveryEmails,
 } from "@/lib/foxgen-customers";
 
 export const Route = createFileRoute("/_authenticated/foxgen-customers/$id")({
@@ -204,14 +206,15 @@ function FoxgenCustomerProfile() {
             </div>
           ))}
         </dl>
+        <div className="mt-4">
+          <DeliveryEmail emails={recentCustomerDeliveryEmails(customer, orders)} />
+        </div>
       </div>
       {chatUrl && (
         <Button asChild variant="outline" size="sm" className="mb-4">
           <a
             href={chatUrl}
-            {...(chatUrl.startsWith("https://")
-              ? { target: "_blank", rel: "noreferrer" }
-              : {})}
+            {...(chatUrl.startsWith("https://") ? { target: "_blank", rel: "noreferrer" } : {})}
           >
             <MessageCircle className="size-4" />
             Open Telegram chat
@@ -281,6 +284,7 @@ function FoxgenCustomerProfile() {
                   {[
                     "Order ID",
                     "Product",
+                    "Recent Delivery Email",
                     "Source",
                     "Status",
                     "Transaction ID",
@@ -309,6 +313,9 @@ function FoxgenCustomerProfile() {
                       </TableCell>
                       <TableCell className="min-w-32">
                         {text(info["product_name"] ?? order.name)}
+                      </TableCell>
+                      <TableCell className="min-w-48 max-w-64">
+                        <DeliveryEmail emails={deliveryEmails(info)} compact />
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <FoxgenSource data={info} />

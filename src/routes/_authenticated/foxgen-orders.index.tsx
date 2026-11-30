@@ -23,7 +23,14 @@ import {
 import { DeliveryCountdown } from "@/components/crm/DeliveryCountdown";
 import { FoxgenSource, FoxgenStatus } from "@/components/crm/FoxgenStatus";
 import { FoxgenOrderSkeleton } from "@/components/crm/FoxgenOrderSkeleton";
-import { FOXGEN_STATUSES, FoxgenSearch, orderData, type FoxgenFilters } from "@/lib/foxgen-orders";
+import {
+  FOXGEN_STATUSES,
+  FoxgenSearch,
+  deliveryEmails,
+  orderData,
+  type FoxgenFilters,
+} from "@/lib/foxgen-orders";
+import { DeliveryEmail } from "@/components/crm/DeliveryEmail";
 import { Badge } from "@/components/ui/badge";
 import { foxgenDate } from "@/components/crm/FoxgenCustomersShared";
 import { moneyLabel, paymentGroup, PAYMENT_GROUPS } from "@/lib/foxgen-presentation";
@@ -205,6 +212,7 @@ function FoxgenOrders() {
                 {[
                   "Order ID",
                   "Customer",
+                  "Recent Delivery Email",
                   "Product",
                   "Source",
                   "Amount",
@@ -262,6 +270,9 @@ function FoxgenOrders() {
                       ) : (
                         String(d["customer_name"] ?? "—")
                       )}
+                    </TableCell>
+                    <TableCell className="min-w-48 max-w-64">
+                      <DeliveryEmail emails={deliveryEmails(d)} compact />
                     </TableCell>
                     <TableCell className="min-w-32 max-w-56 break-words">
                       {String(d["product_name"] ?? o.name ?? "—")}

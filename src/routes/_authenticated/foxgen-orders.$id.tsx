@@ -40,7 +40,7 @@ import { operateFoxgenOrder } from "@/lib/foxgen.functions";
 import {
   ActionSchema,
   allowedAction,
-  hasEmails,
+  deliveryEmails,
   isBot,
   orderData,
   text,
@@ -63,6 +63,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ApprovalCountdown } from "@/components/crm/ApprovalCountdown";
 import { FoxgenDeliveryForm } from "@/components/crm/FoxgenDeliveryForm";
 import { FoxgenCustomerActions } from "@/components/crm/FoxgenCustomerActions";
+import { DeliveryEmail, EmailDeliveryButton } from "@/components/crm/DeliveryEmail";
 
 export const Route = createFileRoute("/_authenticated/foxgen-orders/$id")({
   loader: ({ context, params }) =>
@@ -240,6 +241,9 @@ function FoxgenDetail() {
         }
       />
       <section className="mb-5 rounded-lg border bg-card p-4 shadow-card sm:p-5">
+        <div className="mb-4">
+          <DeliveryEmail emails={deliveryEmails(d)} />
+        </div>
         <h2 className="mb-4 text-lg font-extrabold">Order overview</h2>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <Field label="Order ID" value={d["order_number"] ?? o.external_id} />
@@ -355,14 +359,13 @@ function FoxgenDetail() {
             Add delivery material
           </Button>
         )}
-        {showDelivery && hasEmails(d) && (
-          <Button
+        {showDelivery && (
+          <EmailDeliveryButton
+            order={o}
             disabled={!!busy || !can("deliver_email")}
-            onClick={() => run({ action: "deliver_email", order_id: id })}
-          >
-            {icon("deliver_email", <Mail />)}
-            {busy === "deliver_email" ? "Sending email…" : "Send via email"}
-          </Button>
+            busy={busy === "deliver_email"}
+            onSend={run}
+          />
         )}
         {showDelivery && (isBot(d) || !!d["telegram_user_id"]) && (
           <Button

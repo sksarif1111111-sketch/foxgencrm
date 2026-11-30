@@ -10,7 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Today uses imported completion/join dates and separate currency totals; quick delivery sheets reuse private proofs and confirmed actions. Why: avoid invented dates and duplicate action logic.
+- Today uses Store dates and separate currencies; sheets reuse proofs/actions. Why: preserve source truth.
+- Email display/confirmation share delivery_emails; credential account_email never overrides recipients. Why: Store owns routing.
 - Home prioritizes imported Store review/delivery queues; private proof viewing uses an owner-authorized server function and a fixed Store endpoint, returning only bounded image/PDF bytes in temporary browser blobs. Why: keep bot ownership in the Store and prevent public proof URLs, token leakage and arbitrary URL fetching.
 - Settings sync-key controls reuse the existing owner-authorized rotation function and integration query key; raw keys stay only in temporary component state. Why: keep both connection surfaces consistent without persisting credentials in the browser.
 - Password-only owner sign-in passes the fixed owner email to Cloud Auth; never compare passwords in the browser or replace account authentication with a shared gate. Why: existing owner RLS and session checks must continue protecting CRM data.

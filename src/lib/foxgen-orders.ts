@@ -168,9 +168,23 @@ export function isBot(data: Record<string, unknown>) {
   );
 }
 export function hasEmails(data: Record<string, unknown>) {
-  return Array.isArray(data["delivery_emails"])
-    ? data["delivery_emails"].some((v) => typeof v === "string" && v.trim())
-    : typeof data["delivery_emails"] === "string" && !!data["delivery_emails"].trim();
+  return deliveryEmails(data).length > 0;
+}
+export function deliveryEmails(data: Record<string, unknown>): string[] {
+  const raw = data["delivery_emails"];
+  const values = Array.isArray(raw) ? raw : [raw];
+  return [
+    ...new Set(
+      values.flatMap((value) =>
+        typeof value === "string"
+          ? value
+              .split(/[,;\n]/)
+              .map((email) => email.trim())
+              .filter(Boolean)
+          : [],
+      ),
+    ),
+  ];
 }
 export function allowedAction(action: FoxgenAction["action"], order: FoxgenOrder): boolean {
   const d = marketplaceData(order.data);

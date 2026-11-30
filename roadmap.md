@@ -1,7 +1,7 @@
 # Delivery email clarity
-- [ ] Highlight delivery emails on customer profiles, order details and order lists; show missing-email warnings.
-- [ ] Show exact order delivery destinations in confirmed Store actions without confusing credential email with recipient email.
-- [ ] Test recipient selection, action payloads and owner phone flows without sending real deliveries.
+- [x] Highlight delivery emails on customer profiles, order details, Today cards and both Store order tables; show missing-email warnings.
+- [x] Show exact order delivery destinations in confirmed Store actions; keep credential account_email separate and let Store resolve recipients from order_id.
+- [x] Verify 118 tests, lint and clean build; owner phone flows at 390px verified real emails, missing-email warnings, profile history and both confirmation/cancel paths. No overflow at 430/983px; no real delivery sent.
 
 # Phone Today screen
 - [x] Add four tappable Today totals and focused lists with coupon/country order cards.

@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { foxgenTodayMembersOptions, foxgenWorkspaceOptions } from "@/lib/foxgen-queries";
 import { todayStore, orderCoupon } from "@/lib/foxgen-today";
 import { approvalClock } from "@/lib/foxgen-workspace";
-import { allowedAction, type FoxgenOrder } from "@/lib/foxgen-orders";
+import { allowedAction, deliveryEmails, type FoxgenOrder } from "@/lib/foxgen-orders";
 import { marketplaceData } from "@/lib/foxgen-marketplace";
 import { customerCountryLabel, customerFullName, memberNumber } from "@/lib/foxgen-customers";
 import { moneyLabel } from "@/lib/foxgen-presentation";
@@ -25,6 +25,7 @@ import { ApprovalCountdown } from "./ApprovalCountdown";
 import { FoxgenStatus, FoxgenSource } from "./FoxgenStatus";
 import { foxgenDate } from "./FoxgenCustomersShared";
 import { FoxgenQuickDelivery } from "./FoxgenQuickDelivery";
+import { DeliveryEmail } from "./DeliveryEmail";
 
 type TodayList = "review" | "delivered" | "revenue" | "customers";
 const titles = {
@@ -322,6 +323,9 @@ function TodayOrder({
           </dd>
         </div>
       </dl>
+      <div className="mt-3">
+        <DeliveryEmail emails={deliveryEmails(d)} />
+      </div>
       <p className="mt-3 text-xs text-muted-foreground">
         {order.status === "delivered" ? "Delivered" : "Created"}{" "}
         {foxgenDate(

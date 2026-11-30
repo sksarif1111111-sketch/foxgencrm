@@ -18,12 +18,14 @@ import {
 import {
   ActionSchema,
   allowedAction,
+  deliveryEmails,
   isBot,
   orderData,
   type DeliveryFields,
   type FoxgenOrder,
 } from "@/lib/foxgen-orders";
 import { operateFoxgenOrder } from "@/lib/foxgen.functions";
+import { DeliveryEmail } from "./DeliveryEmail";
 
 const labels = {
   account_email: "Account email/Gmail",
@@ -69,6 +71,7 @@ export function FoxgenDeliveryForm({
   } | null>(null);
   const data = orderData(order.data);
   const botOrder = isBot(data);
+  const emails = deliveryEmails(data);
   const destination = botOrder ? "Telegram chat" : "Email + Store account";
   const recipientHint = botOrder
     ? data["telegram_username"]
@@ -76,15 +79,18 @@ export function FoxgenDeliveryForm({
       : data["telegram_user_id"]
         ? `Telegram ID ${String(data["telegram_user_id"])}`
         : null
-    : typeof data["customer_email"] === "string" && data["customer_email"].trim()
-      ? data["customer_email"].trim()
+    : emails.length
+      ? emails.join(", ")
       : null;
   const filledFieldLabels = Object.entries(labels)
     .filter(([key]) => Boolean(fields[key as keyof DeliveryFields]?.trim()))
     .map(([, label]) => label);
   if (sent)
     return (
-      <div role="status" className="mb-5 space-y-2 rounded-lg border border-success/40 bg-success/10 p-4 text-sm">
+      <div
+        role="status"
+        className="mb-5 space-y-2 rounded-lg border border-success/40 bg-success/10 p-4 text-sm"
+      >
         <p className="font-semibold text-foreground">
           Order approved and delivered · {destination}
         </p>
@@ -123,8 +129,7 @@ export function FoxgenDeliveryForm({
         const failedOutcomes = result.delivery ?? result.channels ?? {};
         if (result.code === "NOT_DELIVERED" || result.code === "DELIVERY_FAILED") {
           setFailedWarning({
-            message:
-              "Nothing was sent to the customer. The order remains in Waiting for approval.",
+            message: "Nothing was sent to the customer. The order remains in Waiting for approval.",
             outcomes: failedOutcomes,
           });
           setRequestId(null);
@@ -140,8 +145,7 @@ export function FoxgenDeliveryForm({
       const failed = entries.filter(([, state]) => !isChannelSent(state));
       if (entries.length > 0 && succeeded.length === 0) {
         setFailedWarning({
-          message:
-            "Nothing was sent to the customer. The order remains in Waiting for approval.",
+          message: "Nothing was sent to the customer. The order remains in Waiting for approval.",
           outcomes,
         });
         setRequestId(null);
@@ -160,9 +164,11 @@ export function FoxgenDeliveryForm({
       const summary = entries
         .map(([channel, status]) => formatChannelStatus(channel, status))
         .join(" · ");
-      if (failed.length)
-        toast.warning(`Order delivered with partial failures · ${summary}`);
-      else toast.success(summary ? `Delivered · ${summary}` : `Store confirmed delivery · ${destination}`);
+      if (failed.length) toast.warning(`Order delivered with partial failures · ${summary}`);
+      else
+        toast.success(
+          summary ? `Delivered · ${summary}` : `Store confirmed delivery · ${destination}`,
+        );
       await qc.invalidateQueries({ queryKey: ["foxgen"] });
     } catch {
       setError("The response was interrupted. Check the Store before retrying the same request.");
@@ -177,6 +183,9 @@ export function FoxgenDeliveryForm({
         Delivery destination: <span className="font-semibold text-foreground">{destination}</span>
         {recipientHint ? ` (${recipientHint})` : ""}
       </p>
+      <div className="mb-4">
+        <DeliveryEmail emails={emails} />
+      </div>
       {failedWarning && (
         <div
           role="alert"
@@ -224,6 +233,11 @@ export function FoxgenDeliveryForm({
                 <Label htmlFor={`delivery-${field}`} className="mb-2 block">
                   {label}
                 </Label>
+                {field === "account_email" && (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Product login email — not the delivery recipient.
+                  </p>
+                )}
                 {field === "notes" ? (
                   <Textarea
                     id={`delivery-${field}`}
@@ -311,6 +325,7 @@ export function FoxgenDeliveryForm({
               <dd className="text-right">{filledFieldLabels.join(", ")}</dd>
             </div>
           </dl>
+          {!botOrder && !emails.length && <DeliveryEmail emails={emails} />}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

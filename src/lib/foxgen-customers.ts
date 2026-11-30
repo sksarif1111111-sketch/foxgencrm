@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { orderData, type FoxgenOrder } from "./foxgen-orders";
+import { deliveryEmails, orderData, timestamp, type FoxgenOrder } from "./foxgen-orders";
 
 export const FoxgenCustomerSearch = z.object({
   q: z.preprocess(
@@ -34,11 +34,12 @@ export function customerCountryKey(data: FoxgenOrder["data"]): string | null {
   const code = customerCountryCode(data);
   if (code) return code;
   const d = orderData(data);
-  const raw = typeof d["country_name"] === "string"
-    ? d["country_name"].trim()
-    : typeof d["country"] === "string"
-      ? d["country"].trim()
-      : "";
+  const raw =
+    typeof d["country_name"] === "string"
+      ? d["country_name"].trim()
+      : typeof d["country"] === "string"
+        ? d["country"].trim()
+        : "";
   return raw || null;
 }
 
@@ -48,7 +49,9 @@ export function customerCountryLabel(data: FoxgenOrder["data"]): string | null {
   const explicitName =
     typeof d["country_name"] === "string" && d["country_name"].trim()
       ? d["country_name"].trim()
-      : typeof d["country"] === "string" && d["country"].trim() && !/^[A-Za-z]{2}$/.test(d["country"].trim())
+      : typeof d["country"] === "string" &&
+          d["country"].trim() &&
+          !/^[A-Za-z]{2}$/.test(d["country"].trim())
         ? d["country"].trim()
         : null;
   let regionName = explicitName;
@@ -131,6 +134,32 @@ export function memberPayments(records: FoxgenOrder[], id: string): FoxgenOrder[
 export function customerExternalId(data: FoxgenOrder["data"]): string | null {
   const value = orderData(data)["customer_external_id"];
   return typeof value === "string" && value.trim() ? value : null;
+}
+
+export function recentCustomerDeliveryEmails(
+  customer: Pick<FoxgenOrder, "external_id" | "data">,
+  orders: FoxgenOrder[],
+): string[] {
+  const latest = orders
+    .filter(
+      (order) =>
+        order.integration_id === "foxgen" &&
+        order.entity === "orders" &&
+        customerExternalId(order.data) === customer.external_id &&
+        deliveryEmails(orderData(order.data)).length > 0,
+    )
+    .sort((a, b) => {
+      const time = (order: FoxgenOrder) => {
+        const d = orderData(order.data);
+        return (
+          timestamp(d["created_at"] ?? d["order_created_at"]) ??
+          timestamp(order.source_updated_at) ??
+          0
+        );
+      };
+      return time(b) - time(a) || a.external_id.localeCompare(b.external_id);
+    })[0];
+  return latest ? deliveryEmails(orderData(latest.data)) : deliveryEmails(orderData(customer.data));
 }
 
 export function customerOrderCounts(
