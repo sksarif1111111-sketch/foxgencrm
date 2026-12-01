@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -132,6 +132,12 @@ function FoxgenDetail() {
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [verified, setVerified] = useState(false);
   const source = q.data;
+  const pendingSync = source && overlay?.version === source.source_updated_at ? overlay : null;
+  const d = useMemo(
+    () => pendingSync?.data ?? orderData(source?.data ?? null),
+    [pendingSync, source?.data],
+  );
+  const orderJson = useMemo(() => JSON.parse(JSON.stringify(d)) as Json, [d]);
   if (!source)
     return (
       <div className="space-y-4">
@@ -141,12 +147,10 @@ function FoxgenDetail() {
         </Button>
       </div>
     );
-  const pendingSync = overlay?.version === source.source_updated_at ? overlay : null;
-  const d = pendingSync?.data ?? orderData(source.data);
   const o: FoxgenOrder = {
     ...source,
     status: pendingSync?.status ?? source.status,
-    data: JSON.parse(JSON.stringify(d)) as Json,
+    data: orderJson,
   };
   function open(next: typeof form) {
     setError(null);

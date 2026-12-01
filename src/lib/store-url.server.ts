@@ -1,4 +1,4 @@
-const DEFAULT_STORE_URL = "https://foxgenofficial.lovable.app";
+const DEFAULT_STORE_URL = "https://foxyaihub.com";
 const DEFAULT_CRM_URL = "https://foxgencrm.lovable.app";
 const DEFAULT_CRM_PREVIEW_URL =
   "https://project--89ef405a-3b92-4a46-a34f-3186c0336acf-dev.lovable.app";

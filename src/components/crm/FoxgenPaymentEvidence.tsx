@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileImage, LoaderCircle, Copy, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -25,61 +26,57 @@ export function FoxgenPaymentEvidence({
   compact?: boolean;
 }) {
   const load = useServerFn(getFoxgenPaymentProof);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(100);
   const [open, setOpen] = useState(false);
-  const [proof, setProof] = useState<{ url: string; mime: string } | null>(null);
-  const mounted = useRef(false);
-  const attempted = useRef(false);
-  const d = marketplaceData(order.data);
+  const [requested, setRequested] = useState(false);
+  const d = useMemo(() => marketplaceData(order.data), [order.data]);
   const reference = d["payment_reference"] ?? d["transaction_id"] ?? d["reference"];
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
+  const autoLoad =
+    !compact &&
+    (d["has_payment_proof"] === true ||
+      ["under_review", "payment_submitted"].includes(order.status));
+  const query = useQuery({
+    queryKey: ["foxgen-proof", kind, order.external_id],
+    enabled: autoLoad || requested,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), 20000),
+      );
+      const result = await Promise.race([load({ data: { id: order.external_id, kind } }), timeout]);
+      if (!result.ok) throw new Error(result.error);
+      return { base64: result.base64, mime: result.mime };
+    },
+  });
+  const proof = useMemo(() => {
+    if (!query.data) return null;
+    const bytes = Uint8Array.from(atob(query.data.base64), (c) => c.charCodeAt(0));
+    return {
+      url: URL.createObjectURL(new Blob([bytes], { type: query.data.mime })),
+      mime: query.data.mime,
     };
-  }, []);
+  }, [query.data]);
   useEffect(
     () => () => {
       if (proof) URL.revokeObjectURL(proof.url);
     },
     [proof],
   );
-  const viewProof = useCallback(async () => {
-    setBusy(true);
-    setError(null);
+  const busy = query.isFetching;
+  const error = query.isError
+    ? query.error.message === "timeout"
+      ? "Store did not answer in time."
+      : query.error.message || "Could not load the screenshot."
+    : null;
+  const viewProof = useCallback(() => {
     setZoom(100);
-    try {
-      const result = await load({ data: { id: order.external_id, kind } });
-      if (!mounted.current) return;
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      const bytes = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
-      setProof({
-        url: URL.createObjectURL(new Blob([bytes], { type: result.mime })),
-        mime: result.mime,
-      });
-    } catch {
-      if (mounted.current)
-        setError("Could not load the screenshot. Try again or review it in Store admin.");
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }, [load, order.external_id, kind]);
-  useEffect(() => {
-    if (
-      !compact &&
-      (d["has_payment_proof"] === true ||
-        ["under_review", "payment_submitted"].includes(order.status)) &&
-      !attempted.current
-    ) {
-      attempted.current = true;
-      void viewProof();
-    }
-  }, [compact, d, order.status, viewProof]);
+    if (!requested && !autoLoad) setRequested(true);
+    else void query.refetch();
+  }, [requested, autoLoad, query]);
   async function copyReference() {
     if (typeof reference !== "string" || !reference) return;
     try {
@@ -142,7 +139,7 @@ export function FoxgenPaymentEvidence({
       disabled={busy}
       onClick={() => {
         setOpen(true);
-        if (!proof) void viewProof();
+        if (!proof) viewProof();
       }}
     >
       {busy ? <LoaderCircle className="animate-spin" /> : <FileImage />}
@@ -154,7 +151,6 @@ export function FoxgenPaymentEvidence({
       open={open}
       onOpenChange={(value) => {
         setOpen(value);
-        if (compact && !value) setProof(null);
       }}
     >
       <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
@@ -231,9 +227,14 @@ export function FoxgenPaymentEvidence({
       )}
       {proof && !open && viewer}
       {error && !open && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        </div>
       )}
       {!proof && !busy && !error && (
         <p className="text-sm text-muted-foreground">No payment screenshot loaded.</p>

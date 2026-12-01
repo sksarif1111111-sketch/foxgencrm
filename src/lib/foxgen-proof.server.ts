@@ -17,15 +17,32 @@ export async function fetchStoreProof(
       signal: AbortSignal.timeout(20000),
     },
   );
+  if (response.status >= 300 && response.status < 400) {
+    const location = response.headers.get("location");
+    let origin = "";
+    try {
+      origin = location ? new URL(location, getStoreBaseUrl()).origin : "";
+    } catch {
+      origin = "";
+    }
+    return {
+      ok: false as const,
+      error: origin
+        ? `Store address changed — set STORE_BASE_URL to ${origin}`
+        : "Store address changed — update STORE_BASE_URL",
+    };
+  }
   if (!response.ok)
     return {
       ok: false as const,
       error:
         response.status === 401 || response.status === 403
-          ? "The Store did not authorize private proof access."
+          ? "Key mismatch — the Store did not accept the CRM action key."
           : response.status === 404
-            ? "No payment screenshot is available for this record in the Store."
-            : "The Store could not load this private screenshot. Try again or review it in Store admin.",
+            ? "No screenshot in Store for this record."
+            : response.status === 502
+              ? "Store could not read the file."
+              : "The Store could not load this private screenshot. Try again or review it in Store admin.",
     };
   const mime = response.headers.get("content-type")?.split(";")[0]?.trim();
   if (!mime || !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime))

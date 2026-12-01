@@ -103,10 +103,13 @@ export const getFoxgenPaymentProof = createServerFn({ method: "POST" })
     try {
       const { fetchStoreProof } = await import("./foxgen-proof.server");
       return await fetchStoreProof(data.id, key, data.kind);
-    } catch {
+    } catch (cause) {
+      const timedOut = cause instanceof Error && /timeout|abort/i.test(cause.name + cause.message);
       return {
         ok: false as const,
-        error: "Could not load the private payment proof. Try again or review it in Store admin.",
+        error: timedOut
+          ? "Store did not answer in time."
+          : "Could not load the private payment proof. Try again or review it in Store admin.",
       };
     }
   });

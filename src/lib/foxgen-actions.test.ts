@@ -16,7 +16,7 @@ describe("FoxGen Store action boundary", () => {
       ok: true,
     });
     expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "https://foxgenofficial.lovable.app/api/public/shop/v1/actions",
+      "https://foxyaihub.com/api/public/shop/v1/actions",
     );
     expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
       action: "approve",

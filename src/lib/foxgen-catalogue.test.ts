@@ -75,7 +75,7 @@ describe("one-way Store catalogue push", () => {
     expect(result.failures).toHaveLength(1);
     expect(result.failures[0]?.product_id).toBe("p-1");
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxgenofficial.lovable.app/api/public/shop/v1/actions");
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxyaihub.com/api/public/shop/v1/actions");
     expect(fetcher.mock.calls[0]?.[1].headers.Authorization).toBe("Bearer test-fixture");
   });
   it("keeps a completed native sync successful when every Store push fails", async () => {

@@ -5,6 +5,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("private payment evidence", () => {
+  it("reports a moved Store address instead of following the redirect", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(null, { status: 301, headers: { Location: "https://new.example.com/x" } }),
+        ),
+    );
+    const r = await fetchStoreProof("order-id", "test-key");
+    expect(r).toEqual({
+      ok: false,
+      error: "Store address changed — set STORE_BASE_URL to https://new.example.com",
+    });
+  });
+  it("maps 401 to key mismatch and 502 to unreadable file", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    expect(JSON.stringify(await fetchStoreProof("o", "k"))).toContain("Key mismatch");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 502 })));
+    expect(JSON.stringify(await fetchStoreProof("o", "k"))).toContain(
+      "Store could not read the file",
+    );
+  });
   it("uses only the fixed Store endpoint with hidden server authorization", async () => {
     const f = vi
       .fn()
@@ -14,7 +37,7 @@ describe("private payment evidence", () => {
     vi.stubGlobal("fetch", f);
     expect((await fetchStoreProof("order-id", "test-key")).ok).toBe(true);
     expect(f.mock.calls[0]?.[0]).toBe(
-      "https://foxgenofficial.lovable.app/api/public/shop/v1/payment-proof/order-id",
+      "https://foxyaihub.com/api/public/shop/v1/payment-proof/order-id",
     );
     expect(f.mock.calls[0]?.[1].redirect).toBe("manual");
   });
@@ -27,7 +50,7 @@ describe("private payment evidence", () => {
     vi.stubGlobal("fetch", fetcher);
     expect((await fetchStoreProof("topup-id", "test-key", "topup")).ok).toBe(true);
     expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "https://foxgenofficial.lovable.app/api/public/shop/v1/topup-proof/topup-id",
+      "https://foxyaihub.com/api/public/shop/v1/topup-proof/topup-id",
     );
   });
   it("rejects HTML and SVG instead of rendering untrusted proof content", async () => {
