@@ -59,7 +59,7 @@ export function GlobalSearch() {
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Search FOXGEN CRM</DialogTitle>
+          <DialogTitle>Search Foxy AI Hub</DialogTitle>
           <DialogDescription>Store orders and member directory</DialogDescription>
         </DialogHeader>
         <Input

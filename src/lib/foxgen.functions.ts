@@ -164,7 +164,8 @@ export const getFoxgenCustomers = createServerFn({ method: "GET" })
         .order("source_updated_at", { ascending: false })
         .order("external_id")
         .range(offset, offset + size - 1);
-      if (batch.error) throw new Error("Could not load FoxGen customers. Try again in a moment.");
+      if (batch.error)
+        throw new Error("Could not load Foxy AI Hub customers. Try again in a moment.");
       customers.push(...(batch.data ?? []));
       count = batch.count ?? 0;
       if (!filtered || !batch.data || batch.data.length < size) break;
@@ -260,7 +261,7 @@ export const getFoxgenCustomer = createServerFn({ method: "GET" })
       .eq("external_id", data.id)
       .maybeSingle();
     if (result.error)
-      throw new Error("Could not load this FoxGen customer. Try again in a moment.");
+      throw new Error("Could not load this Foxy AI Hub customer. Try again in a moment.");
     if (!result.data) return { customer: null, orders: [], payments: [], messages: [] };
     const orders: FoxgenOrder[] = [];
     for (let offset = 0; ; offset += 1000) {

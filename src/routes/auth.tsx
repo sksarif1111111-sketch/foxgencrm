@@ -12,9 +12,9 @@ import { Eye, EyeOff } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Owner sign in — FOXGEN CRM" },
+      { title: "Owner sign in — Foxy AI Hub" },
       { name: "description", content: "Sign in to manage orders, customers and pricing." },
-      { property: "og:title", content: "Owner sign in — FOXGEN CRM" },
+      { property: "og:title", content: "Owner sign in — Foxy AI Hub" },
       { property: "og:description", content: "Sign in to manage orders, customers and pricing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

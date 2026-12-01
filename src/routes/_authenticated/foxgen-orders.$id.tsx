@@ -72,20 +72,20 @@ export const Route = createFileRoute("/_authenticated/foxgen-orders/$id")({
   pendingMs: 150,
   pendingComponent: FoxgenOrderSkeleton,
   errorComponent: FoxgenDetailError,
-  notFoundComponent: () => <p>FoxGen order not found.</p>,
+  notFoundComponent: () => <p>Foxy AI Hub order not found.</p>,
   head: () => ({
     meta: [
-      { title: "FoxGen Order Details — FOXGEN CRM" },
+      { title: "Foxy AI Hub Order Details — Foxy AI Hub" },
       {
         name: "description",
         content:
-          "Review a FoxGen order, approve payment and send delivery material to the customer.",
+          "Review a Foxy AI Hub order, approve payment and send delivery material to the customer.",
       },
-      { property: "og:title", content: "FoxGen Order Details — FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub Order Details — Foxy AI Hub" },
       {
         property: "og:description",
         content:
-          "Review a FoxGen order, approve payment and send delivery material to the customer.",
+          "Review a Foxy AI Hub order, approve payment and send delivery material to the customer.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -146,9 +146,9 @@ function FoxgenDetail() {
   if (!source)
     return (
       <div className="space-y-4">
-        <p>FoxGen order not found.</p>
+        <p>Foxy AI Hub order not found.</p>
         <Button asChild variant="outline">
-          <Link to="/foxgen-orders">All FoxGen orders</Link>
+          <Link to="/foxgen-orders">All Foxy AI Hub orders</Link>
         </Button>
       </div>
     );
@@ -249,7 +249,7 @@ function FoxgenDetail() {
         className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
-        FoxGen Store Orders
+        Foxy AI Hub Store Orders
       </Link>
       <PageHeader
         title={String(d["order_number"] ?? (o.name || o.external_id))}

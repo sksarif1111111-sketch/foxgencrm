@@ -12,7 +12,7 @@ import { testFoxgenConnection } from "@/lib/foxgen.functions";
 const buildSetup = (
   storeUrl: string,
   syncUrl: string,
-) => `Connect FOXGEN AI STORE to the existing FoxGen CRM, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
+) => `Connect Foxy AI Hub Store to the existing Foxy AI Hub, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
 CRM sync URL: ${syncUrl}
 Use the owner's existing inbound sync key as server-only FOXGEN_CRM_API_KEY. Never send the login password. Do not rotate the key automatically.
 POST JSON { records: [...] } with Authorization: Bearer <sync key>; maximum 100 records and 256 KB per batch.
@@ -25,7 +25,7 @@ Payments/refunds related to an order must include data.order_external_id matchin
 Enable CRM private proof access at GET /api/public/shop/v1/payment-proof/$id. Verify Authorization: Bearer SHOP_CRM_ACTION_KEY inside the handler before privileged reads. Validate the order UUID, look up that order's own payment_evidence_url, fetch telegram-file evidence server-side with the Store's existing bot (never re-register its webhook), and return only image/jpeg, image/png, image/webp or application/pdf bytes, maximum 5 MB, with Cache-Control: private, no-store and X-Content-Type-Options: nosniff. Do not accept arbitrary download URLs or return the bot token/file URL. For private storage use its authorized download API. Return 404 for absent proof and 401 for invalid authorization. The CRM already has an owner-only viewer calling this exact endpoint server-to-server.
 The CRM uses server-only SHOP_CRM_ACTION_KEY to call ${storeUrl}/api/public/shop/v1/actions. Keep the existing approve, reject, request_info, add_fulfillment, deliver_email, deliver_telegram and upsert_product contracts. Verify authorization, current order state and duplicate actions inside the Store before financial or delivery effects; acknowledgement must follow durable commit and trigger a new CRM sync.
 Catalogue upsert_product pushes remain unpublished until Store owner review. Never route imported orders through CRM supplier fulfillment.
-Verify one real Store order appears under CRM FoxGen Store Orders, links to the right member, changes after payment review and reads back the real delivery timestamp. Do not claim live delivery verified without an authorized real test.`;
+Verify one real Store order appears under CRM Foxy AI Hub Store Orders, links to the right member, changes after payment review and reads back the real delivery timestamp. Do not claim live delivery verified without an authorized real test.`;
 
 export function FoxgenConnectionSetup() {
   const query = useQuery(foxgenConnectionOptions);
@@ -192,7 +192,7 @@ export function FoxgenConnectionSetup() {
             This is not the inbound sync key.
           </li>
           <li>
-            Copy Store setup and paste it into the FOXGEN AI STORE project’s Lovable chat to align
+            Copy Store setup and paste it into the Foxy AI Hub Store project’s Lovable chat to align
             its sender.
           </li>
           <li>

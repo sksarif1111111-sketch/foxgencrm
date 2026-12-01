@@ -32,12 +32,12 @@ export const Route = createFileRoute("/_authenticated/customers/")({
   validateSearch: SearchSchema,
   head: () => ({
     meta: [
-      { title: "Customers \u2014 FOXGEN CRM" },
+      { title: "Customers \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Find customers and review their purchase history and spending.",
       },
-      { property: "og:title", content: "Customers \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Customers \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Find customers and review their purchase history and spending.",

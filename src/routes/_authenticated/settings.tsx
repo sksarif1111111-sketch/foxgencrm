@@ -22,16 +22,17 @@ import { botStatus, registerWebhook, sendOwnerTest } from "@/lib/crm.functions";
 import { FoxgenConnectionCard } from "@/components/crm/FoxgenMetrics";
 import { StoreSyncKeySettings } from "@/components/crm/StoreSyncKeySettings";
 import { PushNotificationSettings } from "@/components/crm/PushNotificationSettings";
+import { InstallApp } from "@/components/crm/InstallApp";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings \u2014 FOXGEN CRM" },
+      { title: "Settings \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Manage store settings, payment details and Telegram owner alerts.",
       },
-      { property: "og:title", content: "Settings \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Settings \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Manage store settings, payment details and Telegram owner alerts.",
@@ -115,6 +116,10 @@ function SettingsPage() {
         title="Settings"
         description="Store details, payment instructions, alerts and the Telegram bot."
       />
+      <section className="mb-6 space-y-3 border-b pb-5">
+        <h2 className="text-lg font-bold">Phone app</h2>
+        <InstallApp />
+      </section>
       <div className="mb-6">
         <StoreSyncKeySettings />
       </div>

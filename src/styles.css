@@ -204,3 +204,31 @@
   display: none !important;
   visibility: hidden !important;
 }
+
+/* Phone app chrome stays clear of device notches, keyboards and home indicators. */
+.app-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.app-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+.app-delivery-sheet {
+  padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: 2rem;
+}
+@media (max-width: 1023px) {
+  .app-main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"] {
+    min-height: 44px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

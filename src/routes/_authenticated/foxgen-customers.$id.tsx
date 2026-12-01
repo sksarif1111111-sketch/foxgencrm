@@ -42,18 +42,20 @@ export const Route = createFileRoute("/_authenticated/foxgen-customers/$id")({
   pendingMs: 150,
   pendingComponent: FoxgenCustomersSkeleton,
   errorComponent: FoxgenCustomersError,
-  notFoundComponent: () => <p>FoxGen customer not found.</p>,
+  notFoundComponent: () => <p>Foxy AI Hub customer not found.</p>,
   head: () => ({
     meta: [
-      { title: "FoxGen Customer Profile — FOXGEN CRM" },
+      { title: "Foxy AI Hub Customer Profile — Foxy AI Hub" },
       {
         name: "description",
-        content: "Review a FoxGen member's account, wallet funding and complete purchase history.",
+        content:
+          "Review a Foxy AI Hub member's account, wallet funding and complete purchase history.",
       },
-      { property: "og:title", content: "FoxGen Customer Profile — FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub Customer Profile — Foxy AI Hub" },
       {
         property: "og:description",
-        content: "Review a FoxGen member's account, wallet funding and complete purchase history.",
+        content:
+          "Review a Foxy AI Hub member's account, wallet funding and complete purchase history.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -70,9 +72,9 @@ function FoxgenCustomerProfile() {
   if (!customer)
     return (
       <div className="space-y-4">
-        <p>FoxGen customer not found.</p>
+        <p>Foxy AI Hub customer not found.</p>
         <Button asChild variant="outline">
-          <Link to="/foxgen-customers">All FoxGen customers</Link>
+          <Link to="/foxgen-customers">All Foxy AI Hub customers</Link>
         </Button>
       </div>
     );

@@ -26,6 +26,8 @@ import {
 } from "@/lib/foxgen-orders";
 import { operateFoxgenOrder } from "@/lib/foxgen.functions";
 import { DeliveryEmail } from "./DeliveryEmail";
+import { DELIVERY_THANK_YOU } from "@/lib/delivery-thanks";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 const labels = {
   account_email: "Account email/Gmail",
@@ -58,6 +60,7 @@ export function FoxgenDeliveryForm({
   onDelivered: () => void;
 }) {
   const operate = useServerFn(operateFoxgenOrder);
+  const online = useOnlineStatus();
   const qc = useQueryClient();
   const [fields, setFields] = useState<DeliveryFields>({});
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -110,7 +113,7 @@ export function FoxgenDeliveryForm({
     );
   if (!allowedAction("approve_and_deliver", order)) return null;
   async function send() {
-    if (!requestId || busy || !verified) return;
+    if (!requestId || busy || !verified || !online) return;
     const parsed = ActionSchema.safeParse({
       action: "approve_and_deliver",
       order_id: order.external_id,
@@ -211,6 +214,7 @@ export function FoxgenDeliveryForm({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
+          if (!online) return;
           const parsed = ActionSchema.safeParse({
             action: "approve_and_deliver",
             order_id: order.external_id,
@@ -284,7 +288,17 @@ export function FoxgenDeliveryForm({
             {error}
           </p>
         )}
-        <Button type="submit" variant="success" disabled={busy || !!requestId || !verified}>
+        {!online && (
+          <p role="alert" className="text-sm text-destructive">
+            Reconnect to the internet before delivering. Your entered details are still here.
+          </p>
+        )}
+        <Button
+          type="submit"
+          variant="success"
+          disabled={busy || !!requestId || !verified || !online}
+          className="w-full sm:w-auto"
+        >
           <Check />
           Approve & Deliver
         </Button>
@@ -325,6 +339,9 @@ export function FoxgenDeliveryForm({
               <dd className="text-right">{filledFieldLabels.join(", ")}</dd>
             </div>
           </dl>
+          <p className="border-l-2 border-primary pl-3 text-sm text-muted-foreground">
+            {DELIVERY_THANK_YOU}
+          </p>
           {!botOrder && !emails.length && <DeliveryEmail emails={emails} />}
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -342,7 +359,7 @@ export function FoxgenDeliveryForm({
             >
               Cancel
             </Button>
-            <Button variant="success" disabled={busy} onClick={send}>
+            <Button variant="success" disabled={busy || !online} onClick={send}>
               {busy ? <LoaderCircle className="animate-spin" /> : <Check />}
               {busy ? "Sending…" : error ? "Retry same request" : "Confirm & Deliver"}
             </Button>

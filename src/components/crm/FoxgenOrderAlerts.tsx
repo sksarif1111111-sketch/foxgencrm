@@ -31,7 +31,7 @@ export function FoxgenOrderAlerts() {
       });
       if (enabled && "Notification" in window && Notification.permission === "granted")
         new Notification("Payment proof waiting for approval", {
-          body: "Open FOXGEN CRM to review a Store order.",
+          body: "Open Foxy AI Hub to review a Store order.",
           tag: `foxgen-${order.external_id}`,
         });
     }

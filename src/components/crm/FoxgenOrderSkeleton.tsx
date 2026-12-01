@@ -1,6 +1,6 @@
 export function FoxgenOrderSkeleton() {
   return (
-    <div aria-label="Loading FoxGen orders" className="space-y-4 py-4">
+    <div aria-label="Loading Foxy AI Hub orders" className="space-y-4 py-4">
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="grid grid-cols-3 gap-4 border-b pb-4 sm:grid-cols-5">
           <div className="space-y-2">

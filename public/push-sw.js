@@ -8,7 +8,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("push", (event) => {
   let data = {
-    title: "FOXGEN CRM",
+    title: "Foxy AI Hub",
     body: "A new order is waiting for approval.",
     url: "/dashboard",
     tag: "foxgen-approval",

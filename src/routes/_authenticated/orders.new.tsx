@@ -18,12 +18,12 @@ import { formatMoney, orderTotals } from "@/lib/pricing";
 export const Route = createFileRoute("/_authenticated/orders/new")({
   head: () => ({
     meta: [
-      { title: "Add manual order \u2014 FOXGEN CRM" },
+      { title: "Add manual order \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Record a direct sale with customer details and accurate costs.",
       },
-      { property: "og:title", content: "Add manual order \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Add manual order \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Record a direct sale with customer details and accurate costs.",

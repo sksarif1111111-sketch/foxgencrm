@@ -1,6 +1,7 @@
 import type { CustomerAction, FoxgenAction } from "./foxgen-orders";
 import type { catalogueAction } from "./foxgen-catalogue";
 import { getStoreBaseUrl } from "./store-url.server";
+import { withDeliveryThanks } from "./delivery-thanks";
 
 export type ActionResult =
   | {
@@ -180,8 +181,19 @@ export async function callFoxgenAction(
       ok: false,
       error: "Store actions are not connected. Add the Store action key in Lovable secrets.",
     };
+  let outgoing = input;
+  if (input.action === "approve_and_deliver") {
+    try {
+      outgoing = { ...input, fields: withDeliveryThanks(input.fields) };
+    } catch {
+      return {
+        ok: false,
+        error: "Shorten delivery notes to leave room for the thank-you message.",
+      };
+    }
+  }
   try {
-    const { request_id: requestId, ...payload } = input;
+    const { request_id: requestId, ...payload } = outgoing;
     const bodyText = JSON.stringify(
       input.action === "approve" ? { ...payload, send: false } : payload,
     );
@@ -206,7 +218,7 @@ export async function callFoxgenAction(
     }
     if (!response.ok) {
       // Never log provider bodies: delivery content and credentials can appear in them.
-      console.error("FoxGen action failed", response.status);
+      console.error("Foxy AI Hub action failed", response.status);
       let errorBody: unknown = null;
       if (
         response.status >= 400 &&

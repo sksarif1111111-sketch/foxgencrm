@@ -43,12 +43,12 @@ type Product = Database["public"]["Tables"]["products"]["Row"];
 export const Route = createFileRoute("/_authenticated/products")({
   head: () => ({
     meta: [
-      { title: "Products & pricing \u2014 FOXGEN CRM" },
+      { title: "Products & pricing \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Manage digital product pricing, markup and supplier inventory.",
       },
-      { property: "og:title", content: "Products & pricing \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Products & pricing \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Manage digital product pricing, markup and supplier inventory.",
@@ -85,10 +85,10 @@ function ProductsPage() {
         setPushFailures(r.shopPush.failures ?? []);
         if (r.shopPush.failed)
           toast.warning(
-            `CRM catalogue saved. ${r.shopPush.failed} products could not be sent to FoxGen Store. Try syncing again later.`,
+            `CRM catalogue saved. ${r.shopPush.failed} products could not be sent to Foxy AI Hub Store. Try syncing again later.`,
           );
         else if (r.shopPush.pushed)
-          toast.success(`Sent ${r.shopPush.pushed} products to FoxGen Store for review`);
+          toast.success(`Sent ${r.shopPush.pushed} products to Foxy AI Hub Store for review`);
       } else toast.error(`Sync failed: ${r.error}`);
       qc.invalidateQueries({ queryKey: ["products"] });
     } catch {
@@ -162,7 +162,7 @@ function ProductsPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-foreground">
-              FoxGen Store catalogue push failed for {pushFailures.length} product
+              Foxy AI Hub Store catalogue push failed for {pushFailures.length} product
               {pushFailures.length === 1 ? "" : "s"}
             </p>
             <Button size="sm" variant="outline" onClick={() => setPushFailures([])}>

@@ -14,12 +14,12 @@ import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/payment-validat
 export const Route = createFileRoute("/_authenticated/customers/$id")({
   head: () => ({
     meta: [
-      { title: "Customer profile \u2014 FOXGEN CRM" },
+      { title: "Customer profile \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Review customer contact details, purchases and lifetime value.",
       },
-      { property: "og:title", content: "Customer profile \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Customer profile \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Review customer contact details, purchases and lifetime value.",

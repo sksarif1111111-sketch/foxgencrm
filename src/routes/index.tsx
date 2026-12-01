@@ -3,13 +3,13 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "FOXGEN CRM — Commerce workspace" },
+      { title: "Foxy AI Hub — Commerce workspace" },
       {
         name: "description",
         content:
           "Track bot and manual sales, customers, pricing and profit for your digital products store.",
       },
-      { property: "og:title", content: "FOXGEN CRM — Commerce workspace" },
+      { property: "og:title", content: "Foxy AI Hub — Commerce workspace" },
       {
         property: "og:description",
         content:

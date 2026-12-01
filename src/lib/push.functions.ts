@@ -5,9 +5,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
 const SubscriptionSchema = z.object({
-  endpoint: z.string().url().max(2000).refine((url) => url.startsWith("https://"), {
-    message: "Push endpoint must use HTTPS",
-  }),
+  endpoint: z
+    .string()
+    .url()
+    .max(2000)
+    .refine((url) => url.startsWith("https://"), {
+      message: "Push endpoint must use HTTPS",
+    }),
   p256dh: z.string().min(16).max(500),
   auth: z.string().min(8).max(500),
   userAgent: z.string().max(300).optional(),
@@ -61,7 +65,9 @@ export const savePushSubscription = createServerFn({ method: "POST" })
 
 export const removePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ endpoint: z.string().url().max(2000) }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ endpoint: z.string().url().max(2000) }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     await assertOwner(context);
     const { error } = await context.supabase
@@ -80,7 +86,7 @@ export const sendTestPushNotification = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { broadcastWebPush } = await import("./web-push.server");
     const result = await broadcastWebPush(supabaseAdmin, {
-      title: "FOXGEN CRM",
+      title: "Foxy AI Hub",
       body: "Push notifications are active for orders waiting for approval.",
       url: "/dashboard",
       tag: "foxgen-test-push",

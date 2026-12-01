@@ -18,12 +18,12 @@ import { approveOrder, declineOrder, resendAccounts } from "@/lib/crm.functions"
 export const Route = createFileRoute("/_authenticated/orders/$id")({
   head: () => ({
     meta: [
-      { title: "Order details \u2014 FOXGEN CRM" },
+      { title: "Order details \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Review payment details and delivery status for a digital product order.",
       },
-      { property: "og:title", content: "Order details \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Order details \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Review payment details and delivery status for a digital product order.",

@@ -46,18 +46,18 @@ export const Route = createFileRoute("/_authenticated/foxgen-orders/")({
   pendingMs: 150,
   pendingComponent: FoxgenOrderSkeleton,
   errorComponent: FoxgenListError,
-  notFoundComponent: () => <p>FoxGen order list not found.</p>,
+  notFoundComponent: () => <p>Foxy AI Hub order list not found.</p>,
   head: () => ({
     meta: [
-      { title: "FoxGen Store Orders — FOXGEN CRM" },
+      { title: "Foxy AI Hub Store Orders — Foxy AI Hub" },
       {
         name: "description",
-        content: "Manage FoxGen Store payment review and customer delivery deadlines.",
+        content: "Manage Foxy AI Hub Store payment review and customer delivery deadlines.",
       },
-      { property: "og:title", content: "FoxGen Store Orders — FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub Store Orders — Foxy AI Hub" },
       {
         property: "og:description",
-        content: "Manage FoxGen Store payment review and customer delivery deadlines.",
+        content: "Manage Foxy AI Hub Store payment review and customer delivery deadlines.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -127,7 +127,7 @@ function FoxgenOrders() {
               set({ status });
             }}
           >
-            <SelectTrigger aria-label="Filter FoxGen status">
+            <SelectTrigger aria-label="Filter Foxy AI Hub status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -168,7 +168,7 @@ function FoxgenOrders() {
               set({ channel });
             }}
           >
-            <SelectTrigger aria-label="Filter FoxGen source">
+            <SelectTrigger aria-label="Filter Foxy AI Hub source">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -198,12 +198,12 @@ function FoxgenOrders() {
         <section className="rounded-lg border bg-card px-4 py-12 text-center">
           <Store className="mx-auto mb-4 size-8 text-muted-foreground" />
           <h2 className="text-lg font-semibold">
-            {filtered ? "No matching orders" : "No FoxGen orders yet"}
+            {filtered ? "No matching orders" : "No Foxy AI Hub orders yet"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {filtered
               ? "No orders match these filters."
-              : "Orders will appear when FoxGen Store sends them."}
+              : "Orders will appear when Foxy AI Hub Store sends them."}
           </p>
           {filtered ? (
             <Button variant="outline" className="mt-4" onClick={() => navigate({ search: {} })}>

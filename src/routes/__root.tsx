@@ -79,14 +79,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#155EEF" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "FOXGEN CRM" },
+      { name: "apple-mobile-web-app-title", content: "Foxy AI Hub" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { title: "FOXGEN CRM" },
+      { title: "Foxy AI Hub" },
       { name: "description", content: "Sales ledger and Telegram store for digital products." },
-      { property: "og:title", content: "FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub" },
       {
         property: "og:description",
         content: "Sales ledger and Telegram store for digital products.",

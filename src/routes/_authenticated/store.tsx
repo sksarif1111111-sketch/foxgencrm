@@ -32,15 +32,15 @@ import { foxgenConnectionOptions } from "@/lib/foxgen-queries";
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({
     meta: [
-      { title: "FoxGen Store connection — FOXGEN CRM" },
+      { title: "Foxy AI Hub Store connection — Foxy AI Hub" },
       {
         name: "description",
-        content: "Review imported FoxGen orders, payments, customers and inventory.",
+        content: "Review imported Foxy AI Hub orders, payments, customers and inventory.",
       },
-      { property: "og:title", content: "FoxGen Store connection — FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub Store connection — Foxy AI Hub" },
       {
         property: "og:description",
-        content: "Review imported FoxGen orders, payments, customers and inventory.",
+        content: "Review imported Foxy AI Hub orders, payments, customers and inventory.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -385,7 +385,8 @@ function StorePage() {
             <DialogTitle>Replace the store API key?</DialogTitle>
           </DialogHeader>
           <p>
-            The current key will stop working. Update the key in FoxGen Store after replacing it.
+            The current key will stop working. Update the key in Foxy AI Hub Store after replacing
+            it.
           </p>
           <Button disabled={busy} onClick={generate}>
             Replace key

@@ -5,6 +5,7 @@ import { isInsufficientBalance, isOutOfStock } from "./reseller-normalize";
 import { computeSellingPrice, effectiveMarkup, formatMoney } from "./pricing";
 import { settingNumber, withDefaults, type Settings } from "./settings-keys";
 import { esc, sendMessage } from "./telegram.server";
+import { DELIVERY_THANK_YOU } from "./delivery-thanks";
 import { errorMessage, logger } from "./logger";
 import { pushFoxgenCatalogue, type CataloguePushResult } from "./foxgen-catalogue.server";
 
@@ -28,7 +29,9 @@ async function setMeta(db: Admin, key: string, value: string) {
 }
 
 /** Pull catalog from supplier and upsert, keeping per-product markup overrides. */
-export async function syncProducts(db: Admin): Promise<{ count: number; shopPush: CataloguePushResult }> {
+export async function syncProducts(
+  db: Admin,
+): Promise<{ count: number; shopPush: CataloguePushResult }> {
   const api = new ResellerAPI(db);
   const [products, settings, existingRes] = await Promise.all([
     api.getProducts(),
@@ -65,9 +68,13 @@ export async function syncProducts(db: Admin): Promise<{ count: number; shopPush
   let shopPush: CataloguePushResult = { pushed: 0, failed: rows.length, failures: [] };
   try {
     const images = new Map(products.map((product) => [product.id, product.image_url ?? null]));
-    shopPush = await pushFoxgenCatalogue(rows.map((row) => ({ ...row, image_url: images.get(row.id) ?? null })));
+    shopPush = await pushFoxgenCatalogue(
+      rows.map((row) => ({ ...row, image_url: images.get(row.id) ?? null })),
+    );
   } catch {
-    logger.warn("FoxGen catalogue push failed, local catalogue retained", { count: rows.length });
+    logger.warn("Foxy AI Hub catalogue push failed, local catalogue retained", {
+      count: rows.length,
+    });
   }
   return { count: rows.length, shopPush };
 }
@@ -91,18 +98,28 @@ export interface BalanceInfo {
 
 /** Balance cached for 1 hour unless forced. */
 export async function getBalance(db: Admin, force = false): Promise<BalanceInfo> {
-  const [cached, at] = await Promise.all([getMeta(db, "cached_balance"), getMeta(db, "cached_balance_at")]);
+  const [cached, at] = await Promise.all([
+    getMeta(db, "cached_balance"),
+    getMeta(db, "cached_balance_at"),
+  ]);
   if (!force && cached !== null && at && Date.now() - new Date(at).getTime() < BALANCE_CACHE_TTL) {
     return { balance: Number(cached), checkedAt: at, error: null };
   }
   try {
     const balance = await new ResellerAPI(db).getBalance();
     const now = new Date().toISOString();
-    await Promise.all([setMeta(db, "cached_balance", String(balance)), setMeta(db, "cached_balance_at", now)]);
+    await Promise.all([
+      setMeta(db, "cached_balance", String(balance)),
+      setMeta(db, "cached_balance_at", now),
+    ]);
     await maybeAlertBalance(db, balance);
     return { balance, checkedAt: now, error: null };
   } catch (e) {
-    return { balance: cached !== null ? Number(cached) : null, checkedAt: at, error: errorMessage(e) };
+    return {
+      balance: cached !== null ? Number(cached) : null,
+      checkedAt: at,
+      error: errorMessage(e),
+    };
   }
 }
 
@@ -123,7 +140,12 @@ async function maybeAlertBalance(db: Admin, balance: number) {
   await setMeta(db, lastKey, new Date().toISOString());
 }
 
-export async function alertOwner(db: Admin, html: string, s?: Settings, keyboard?: Parameters<typeof sendMessage>[2]) {
+export async function alertOwner(
+  db: Admin,
+  html: string,
+  s?: Settings,
+  keyboard?: Parameters<typeof sendMessage>[2],
+) {
   const settings = s ?? (await loadSettings(db));
   const chat = settings.owner_telegram_chat_id;
   if (!chat) {
@@ -142,8 +164,7 @@ export function formatAccounts(accounts: string[]): string {
 }
 
 export type FulfillResult =
-  | { ok: true; accounts: string[] }
-  | { ok: false; reason: string; customerMessage: string };
+  { ok: true; accounts: string[] } | { ok: false; reason: string; customerMessage: string };
 
 /**
  * Places the supplier order for a pending order row, saves accounts and
@@ -159,7 +180,12 @@ export async function fulfillOrder(db: Admin, orderId: string): Promise<FulfillR
     .select("*")
     .maybeSingle();
   if (claimErr) throw new Error(claimErr.message);
-  if (!claimed) return { ok: false, reason: "Order is already being processed or not pending", customerMessage: "" };
+  if (!claimed)
+    return {
+      ok: false,
+      reason: "Order is already being processed or not pending",
+      customerMessage: "",
+    };
 
   const settings = await loadSettings(db);
   const sym = settings.currency_symbol;
@@ -175,20 +201,29 @@ export async function fulfillOrder(db: Admin, orderId: string): Promise<FulfillR
       delivered_accounts: result.accounts,
       failure_reason: null,
     };
-    if (result.unitCost !== null && result.unitCost >= 0) update.wholesale_cost = Math.round(result.unitCost * 100) / 100;
+    if (result.unitCost !== null && result.unitCost >= 0)
+      update.wholesale_cost = Math.round(result.unitCost * 100) / 100;
     const { error } = await db.from("orders").update(update).eq("id", orderId);
-    if (error) logger.error("order save after delivery failed", { order_id: orderId, error: error.message });
+    if (error)
+      logger.error("order save after delivery failed", { order_id: orderId, error: error.message });
 
     if (claimed.telegram_chat_id) {
       try {
         await sendMessage(
           claimed.telegram_chat_id,
-          `✅ <b>Order completed!</b>\n${esc(claimed.product_name)} × ${claimed.quantity} — ${esc(formatMoney(Number(claimed.selling_price) * claimed.quantity, sym))}\n\n<b>Your accounts:</b>\n${formatAccounts(result.accounts)}\n\nOrder ref: <code>${esc(claimed.external_order_id)}</code>`,
+          `✅ <b>Order completed!</b>\n${esc(claimed.product_name)} × ${claimed.quantity} — ${esc(formatMoney(Number(claimed.selling_price) * claimed.quantity, sym))}\n\n<b>Your accounts:</b>\n${formatAccounts(result.accounts)}\n\nOrder ref: <code>${esc(claimed.external_order_id)}</code>\n\n${esc(DELIVERY_THANK_YOU)}`,
           [[{ text: "🛍 Shop again", callback_data: "browse" }]],
         );
       } catch (e) {
-        logger.error("account delivery message failed", { order_id: orderId, error: errorMessage(e) });
-        await alertOwner(db, `⚠️ Order <code>${esc(claimed.external_order_id)}</code> was fulfilled but the accounts message failed. Use "Resend accounts" in the CRM.`, settings);
+        logger.error("account delivery message failed", {
+          order_id: orderId,
+          error: errorMessage(e),
+        });
+        await alertOwner(
+          db,
+          `⚠️ Order <code>${esc(claimed.external_order_id)}</code> was fulfilled but the accounts message failed. Use "Resend accounts" in the CRM.`,
+          settings,
+        );
       }
     }
     // Refresh balance in background-ish (cached path handles alerting).
@@ -196,15 +231,28 @@ export async function fulfillOrder(db: Admin, orderId: string): Promise<FulfillR
     return { ok: true, accounts: result.accounts };
   } catch (e) {
     const msg = errorMessage(e);
-    let customerMessage = "⚠️ We couldn't complete your order right now. Our team has been notified and will contact you shortly.";
+    let customerMessage =
+      "⚠️ We couldn't complete your order right now. Our team has been notified and will contact you shortly.";
     if (isInsufficientBalance(msg)) {
-      await db.from("settings").upsert({ key: "bot_paused", value: "true", updated_at: new Date().toISOString() });
-      await alertOwner(db, `🚨 <b>Supplier balance insufficient.</b> Bot sales are now paused.\nOrder <code>${esc(claimed.external_order_id)}</code> could not be delivered.`, settings);
-      customerMessage = "⚠️ This store is temporarily unavailable. Your payment is recorded and our team will contact you.";
+      await db
+        .from("settings")
+        .upsert({ key: "bot_paused", value: "true", updated_at: new Date().toISOString() });
+      await alertOwner(
+        db,
+        `🚨 <b>Supplier balance insufficient.</b> Bot sales are now paused.\nOrder <code>${esc(claimed.external_order_id)}</code> could not be delivered.`,
+        settings,
+      );
+      customerMessage =
+        "⚠️ This store is temporarily unavailable. Your payment is recorded and our team will contact you.";
     } else if (isOutOfStock(msg)) {
-      customerMessage = "😔 Sorry, this product just sold out. Our team will contact you about your payment. Tap below to see other products.";
+      customerMessage =
+        "😔 Sorry, this product just sold out. Our team will contact you about your payment. Tap below to see other products.";
     } else {
-      await alertOwner(db, `❗ Order <code>${esc(claimed.external_order_id)}</code> failed: ${esc(msg)}`, settings);
+      await alertOwner(
+        db,
+        `❗ Order <code>${esc(claimed.external_order_id)}</code> failed: ${esc(msg)}`,
+        settings,
+      );
     }
     const timeout = e instanceof ResellerError && e.code === "TIMEOUT";
     await db
@@ -217,7 +265,9 @@ export async function fulfillOrder(db: Admin, orderId: string): Promise<FulfillR
       .eq("id", orderId);
     if (claimed.telegram_chat_id) {
       try {
-        await sendMessage(claimed.telegram_chat_id, customerMessage, [[{ text: "🛍 Browse products", callback_data: "browse" }]]);
+        await sendMessage(claimed.telegram_chat_id, customerMessage, [
+          [{ text: "🛍 Browse products", callback_data: "browse" }],
+        ]);
       } catch {
         /* ignore */
       }

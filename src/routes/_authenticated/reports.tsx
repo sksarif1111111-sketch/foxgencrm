@@ -18,12 +18,12 @@ import { buildOrdersCsv } from "@/lib/csv";
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({
     meta: [
-      { title: "Reports \u2014 FOXGEN CRM" },
+      { title: "Reports \u2014 Foxy AI Hub" },
       {
         name: "description",
         content: "Review sales revenue, costs and profit over your chosen period.",
       },
-      { property: "og:title", content: "Reports \u2014 FOXGEN CRM" },
+      { property: "og:title", content: "Reports \u2014 Foxy AI Hub" },
       {
         property: "og:description",
         content: "Review sales revenue, costs and profit over your chosen period.",

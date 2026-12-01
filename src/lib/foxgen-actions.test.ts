@@ -3,7 +3,7 @@ import { callFoxgenAction } from "./foxgen-actions.server";
 
 const requestId = "c9991bde-8d84-443f-9227-a889e18f6dfd";
 
-describe("FoxGen Store action boundary", () => {
+describe("Foxy AI Hub Store action boundary", () => {
   beforeEach(() => {
     vi.stubEnv("SHOP_CRM_ACTION_KEY", "test-only-fixture");
   });
@@ -71,6 +71,7 @@ describe("FoxGen Store action boundary", () => {
         account_email: "account@example.test",
         password: "test-password",
         link: "https://example.test/file",
+        notes: "Thank you for choosing Foxy AI Hub! Enjoy your purchase.",
       },
     });
     expect(fetcher.mock.calls[0]?.[1].headers["Idempotency-Key"]).toBe(

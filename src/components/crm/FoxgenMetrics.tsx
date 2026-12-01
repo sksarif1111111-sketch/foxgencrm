@@ -7,16 +7,16 @@ import { StatCard } from "./StatCard";
 export function FoxgenKpis() {
   const q = useQuery(foxgenMetricsOptions);
   return (
-    <section className="mt-4" aria-label="FoxGen delivery metrics">
+    <section className="mt-4" aria-label="Foxy AI Hub delivery metrics">
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard
-          label="FoxGen orders overdue right now"
+          label="Foxy AI Hub orders overdue right now"
           icon={<Clock />}
           loading={q.isPending}
           value={q.data?.overdue ?? "—"}
           hint={
             <Link to="/foxgen-orders" className="text-primary hover:underline">
-              FoxGen Store Orders
+              Foxy AI Hub Store Orders
             </Link>
           }
         />
@@ -30,7 +30,7 @@ export function FoxgenKpis() {
       </div>
       {q.isError && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          Could not load FoxGen delivery metrics. Refresh to try again.
+          Could not load Foxy AI Hub delivery metrics. Refresh to try again.
         </p>
       )}
     </section>
@@ -40,7 +40,7 @@ export function FoxgenConnectionCard() {
   const q = useQuery(foxgenMetricsOptions);
   return (
     <section className="rounded-xl border bg-card p-5 shadow-card">
-      <h2 className="text-lg font-bold">FoxGen Store</h2>
+      <h2 className="text-lg font-bold">Foxy AI Hub Store</h2>
       {q.isPending ? (
         <div className="mt-3 h-16 animate-pulse rounded-md bg-muted" />
       ) : q.isError ? (

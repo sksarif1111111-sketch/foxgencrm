@@ -10,8 +10,8 @@ export function FoxgenBrand({ compact = false }: { compact?: boolean }) {
         </svg>
       </span>
       {!compact && (
-        <span className="text-base font-extrabold">
-          FOXGEN <span className="text-primary">CRM</span>
+        <span className="text-sm font-extrabold whitespace-nowrap">
+          Foxy <span className="text-primary">AI Hub</span>
         </span>
       )}
     </span>

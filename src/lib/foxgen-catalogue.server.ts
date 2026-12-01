@@ -38,7 +38,7 @@ export async function pushFoxgenCatalogue(
             if (failures.length < 25) {
               failures.push({ product_id: product.id, name: product.name, error: result.error });
             }
-            logger.warn("FoxGen catalogue push failed, local catalogue retained", {
+            logger.warn("Foxy AI Hub catalogue push failed, local catalogue retained", {
               product_id: product.id,
               error: result.error,
             });
@@ -49,10 +49,10 @@ export async function pushFoxgenCatalogue(
             failures.push({
               product_id: product.id,
               name: product.name,
-              error: "Could not reach FoxGen Store.",
+              error: "Could not reach Foxy AI Hub Store.",
             });
           }
-          logger.warn("FoxGen catalogue push failed, local catalogue retained", {
+          logger.warn("Foxy AI Hub catalogue push failed, local catalogue retained", {
             product_id: product.id,
           });
         }

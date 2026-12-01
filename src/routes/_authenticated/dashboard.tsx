@@ -37,13 +37,13 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     ]),
   head: () => ({
     meta: [
-      { title: "Today — FOXGEN CRM" },
+      { title: "Today — Foxy AI Hub" },
       {
         name: "description",
         content:
           "Review Telegram and website payments, prioritize urgent orders and manage customer delivery.",
       },
-      { property: "og:title", content: "Today — FOXGEN CRM" },
+      { property: "og:title", content: "Today — Foxy AI Hub" },
       {
         property: "og:description",
         content:

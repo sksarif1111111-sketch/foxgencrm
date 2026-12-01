@@ -1,3 +1,10 @@
+# Foxy AI Hub phone app
+
+- [ ] Update visible branding and home-screen app metadata/icons to Foxy AI Hub.
+- [ ] Add phone installation controls and safe-area/touch-friendly navigation; preserve online owner-only operations.
+- [ ] Add post-delivery thank-you wording through the existing Store delivery message, without a separate duplicate message.
+- [ ] Verify phone order/proof/confirmation flows and tests; report any live Store connection blocker.
+
 # CRM backend specification audit
 
 - [x] Verify inbound sync authentication, request limits, strict validation, duplicate rejection, versioning and retry responses.

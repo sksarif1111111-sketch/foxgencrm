@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set a new password — FOXGEN CRM" },
+      { title: "Set a new password — Foxy AI Hub" },
       { name: "description", content: "Choose a new password for your owner account." },
-      { property: "og:title", content: "Set a new password — FOXGEN CRM" },
+      { property: "og:title", content: "Set a new password — Foxy AI Hub" },
       { property: "og:description", content: "Choose a new password for your owner account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

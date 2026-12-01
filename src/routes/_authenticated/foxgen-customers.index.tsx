@@ -45,18 +45,20 @@ export const Route = createFileRoute("/_authenticated/foxgen-customers/")({
   pendingMs: 150,
   pendingComponent: FoxgenCustomersSkeleton,
   errorComponent: FoxgenCustomersError,
-  notFoundComponent: () => <p>FoxGen customers not found.</p>,
+  notFoundComponent: () => <p>Foxy AI Hub customers not found.</p>,
   head: () => ({
     meta: [
-      { title: "FoxGen Customers — FOXGEN CRM" },
+      { title: "Foxy AI Hub Customers — Foxy AI Hub" },
       {
         name: "description",
-        content: "Review all FoxGen members, account contacts, join dates and purchase counts.",
+        content:
+          "Review all Foxy AI Hub members, account contacts, join dates and purchase counts.",
       },
-      { property: "og:title", content: "FoxGen Customers — FOXGEN CRM" },
+      { property: "og:title", content: "Foxy AI Hub Customers — Foxy AI Hub" },
       {
         property: "og:description",
-        content: "Review all FoxGen members, account contacts, join dates and purchase counts.",
+        content:
+          "Review all Foxy AI Hub members, account contacts, join dates and purchase counts.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -161,7 +163,7 @@ function FoxgenCustomers() {
       </div>
       {query.isRefetchError && (
         <p role="alert" className="mb-4 text-sm text-destructive">
-          Could not refresh FoxGen customers. Showing the last received information.
+          Could not refresh Foxy AI Hub customers. Showing the last received information.
         </p>
       )}
       {!query.data.rows.length ? (
@@ -170,7 +172,7 @@ function FoxgenCustomers() {
           <h2 className="text-lg font-semibold">
             {search.q || (search.orders && search.orders !== "all") || search.country
               ? "No matching members"
-              : "No FoxGen members yet"}
+              : "No Foxy AI Hub members yet"}
           </h2>
         </section>
       ) : (

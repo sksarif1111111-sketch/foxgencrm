@@ -130,7 +130,10 @@ export function PushNotificationSettings() {
     setTesting(true);
     try {
       const result = await sendTest();
-      if (result.sent > 0) toast.success(`Test notification sent (${result.sent} device${result.sent === 1 ? "" : "s"})`);
+      if (result.sent > 0)
+        toast.success(
+          `Test notification sent (${result.sent} device${result.sent === 1 ? "" : "s"})`,
+        );
       else toast.error("No active devices received the test notification.");
       await qc.invalidateQueries({ queryKey: ["push-config"] });
     } catch {
@@ -156,17 +159,21 @@ export function PushNotificationSettings() {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Get a Web Push alert when a new FoxGen Store order is waiting for payment approval, even when the CRM is closed.
+        Get a Web Push alert when a new Foxy AI Hub Store order is waiting for payment approval,
+        even when the CRM is closed.
       </p>
       {supported === false ? (
         <p className="text-sm text-muted-foreground">
-          This browser does not support Web Push notifications. On iPhone, add FOXGEN CRM to your Home Screen first.
+          This browser does not support Web Push notifications. On iPhone, add Foxy AI Hub to your
+          Home Screen first.
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {!subscribedEndpoint ? (
             <Button
-              disabled={busy || config.isPending || !config.data?.configured || permission === "denied"}
+              disabled={
+                busy || config.isPending || !config.data?.configured || permission === "denied"
+              }
               onClick={enableNotifications}
             >
               {busy ? <Loader2 className="animate-spin" /> : <Bell />}

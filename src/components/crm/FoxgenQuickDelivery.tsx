@@ -28,7 +28,7 @@ export function FoxgenQuickDelivery({ id, onClose }: { id: string | null; onClos
     >
       <SheetContent
         side="bottom"
-        className="max-h-[94dvh] overflow-y-auto rounded-t-lg px-4 pb-8 sm:mx-auto sm:max-w-2xl"
+        className="app-delivery-sheet max-h-[94dvh] overflow-y-auto rounded-t-lg px-4 pb-8 sm:mx-auto sm:max-w-2xl"
       >
         <SheetHeader className="mb-4 pr-6 text-left">
           <SheetTitle>Approve & Deliver</SheetTitle>

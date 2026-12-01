@@ -1,7 +1,7 @@
 {
-  "name": "FOXGEN CRM",
-  "short_name": "FOXGEN CRM",
-  "description": "FOXGEN Store orders, payment review and customer management.",
+  "name": "Foxy AI Hub",
+  "short_name": "Foxy AI Hub",
+  "description": "Foxy AI Hub orders, payment review and customer delivery.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
@@ -19,6 +19,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today",
+      "url": "/dashboard"
+    },
+    {
+      "name": "Store Orders",
+      "url": "/foxgen-orders"
+    },
+    {
+      "name": "Store Members",
+      "url": "/foxgen-customers"
     }
   ]
 }
