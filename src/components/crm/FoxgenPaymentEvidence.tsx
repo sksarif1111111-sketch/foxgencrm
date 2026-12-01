@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileImage, LoaderCircle, Copy, Minus, Plus } from "lucide-react";
@@ -74,9 +74,9 @@ export function FoxgenPaymentEvidence({
     : null;
   const viewProof = useCallback(() => {
     setZoom(100);
+    setOpen(true);
     if (!requested && !autoLoad) setRequested(true);
-    else void query.refetch();
-  }, [requested, autoLoad, query]);
+  }, [requested, autoLoad]);
   async function copyReference() {
     if (typeof reference !== "string" || !reference) return;
     try {
@@ -89,12 +89,13 @@ export function FoxgenPaymentEvidence({
   const viewer = (
     <>
       {proof?.mime !== "application/pdf" && (
-        <div className="mb-3 flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="outline"
             size="icon"
             title="Zoom out"
             aria-label="Zoom out"
+            className="text-foreground"
             disabled={zoom <= 100}
             onClick={() => setZoom((value) => value - 25)}
           >
@@ -106,6 +107,7 @@ export function FoxgenPaymentEvidence({
             size="icon"
             title="Zoom in"
             aria-label="Zoom in"
+            className="text-foreground"
             disabled={zoom >= 300}
             onClick={() => setZoom((value) => value + 25)}
           >
@@ -115,33 +117,25 @@ export function FoxgenPaymentEvidence({
       )}
       {proof &&
         (proof.mime === "application/pdf" ? (
-          <object data={proof.url} type="application/pdf" className="h-[60vh] w-full">
+          <object data={proof.url} type="application/pdf" className="min-h-0 w-full flex-1">
             <a href={proof.url} target="_blank" rel="noreferrer">
               Open payment slip
             </a>
           </object>
         ) : (
-          <div className="max-h-[60vh] overflow-auto rounded-md border bg-muted">
+          <div className="min-h-0 w-full flex-1 overflow-auto">
             <img
               src={proof.url}
               alt="Customer-submitted payment screenshot"
-              className="max-w-none"
-              style={{ width: `${zoom}%` }}
+              className="payment-proof-image"
+              style={{ "--proof-zoom": `${zoom}%` } as CSSProperties}
             />
           </div>
         ))}
     </>
   );
   const action = (
-    <Button
-      variant="outline"
-      size={compact ? "sm" : "default"}
-      disabled={busy}
-      onClick={() => {
-        setOpen(true);
-        if (!proof) viewProof();
-      }}
-    >
+    <Button variant="outline" size={compact ? "sm" : "default"} disabled={busy} onClick={viewProof}>
       {busy ? <LoaderCircle className="animate-spin" /> : <FileImage />}
       {busy ? "Loading proof…" : compact ? "View screenshot" : "View payment screenshot"}
     </Button>
@@ -151,23 +145,32 @@ export function FoxgenPaymentEvidence({
       open={open}
       onOpenChange={(value) => {
         setOpen(value);
+        if (!value) setZoom(100);
       }}
     >
-      <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent
+        overlayClassName="bg-evidence-overlay backdrop-blur-md"
+        className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 bg-transparent p-4 text-primary-foreground shadow-none sm:rounded-none sm:p-6"
+      >
+        <DialogHeader className="shrink-0 pr-8 text-left">
           <DialogTitle className="break-all">
-            {kind === "topup" ? "Wallet top-up evidence" : "Payment evidence"} ·{" "}
+            {kind === "topup" ? "Wallet top-up screenshot" : "Payment screenshot"} ·{" "}
             {String(d["order_number"] ?? order.external_id)}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-primary-foreground/80">
             {proof?.mime ?? "Private payment document"} · Owner-only viewer
           </DialogDescription>
         </DialogHeader>
         {busy && <p role="status">Loading payment screenshot…</p>}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+            <Button variant="outline" disabled={busy} onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          </div>
         )}
         {proof && viewer}
       </DialogContent>
@@ -225,7 +228,27 @@ export function FoxgenPaymentEvidence({
           Loading payment screenshot…
         </p>
       )}
-      {proof && !open && viewer}
+      {proof && (
+        <Button
+          variant="ghost"
+          className="h-auto w-32 flex-col gap-2 p-0 hover:bg-transparent"
+          aria-label="Enlarge payment screenshot"
+          onClick={viewProof}
+        >
+          {proof.mime === "application/pdf" ? (
+            <span className="flex h-40 w-32 items-center justify-center rounded-md border bg-muted">
+              <FileImage className="size-10" />
+            </span>
+          ) : (
+            <img
+              src={proof.url}
+              alt="Payment screenshot thumbnail"
+              className="h-40 w-32 rounded-md border bg-muted object-contain"
+            />
+          )}
+          <span className="text-xs text-muted-foreground">Tap to enlarge</span>
+        </Button>
+      )}
       {error && !open && (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-destructive">

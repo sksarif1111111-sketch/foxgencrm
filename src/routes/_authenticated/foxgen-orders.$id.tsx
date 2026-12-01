@@ -313,7 +313,7 @@ function FoxgenDetail() {
           Could not refresh this order. Showing the last received information.
         </p>
       )}
-      <FoxgenPaymentEvidence key={o.external_id} order={o} />
+      <FoxgenPaymentEvidence key={`evidence:${o.external_id}`} order={o} />
       {["under_review", "payment_submitted"].includes(o.status) && (
         <div className="mb-6 flex items-start gap-3 border-l-2 border-warning py-2 pl-4">
           <Checkbox
@@ -328,7 +328,7 @@ function FoxgenDetail() {
         </div>
       )}
       <FoxgenDeliveryForm
-        key={id}
+        key={`delivery:${id}`}
         order={o}
         verified={verified || !["under_review", "payment_submitted"].includes(o.status)}
         onDelivered={() => {
@@ -511,7 +511,7 @@ function FoxgenDetail() {
       })()}
       {customerId && (
         <FoxgenCustomerActions
-          key={customerId}
+          key={`customer-actions:${customerId}`}
           customerId={customerId}
           orderId={id}
           data={o.data}

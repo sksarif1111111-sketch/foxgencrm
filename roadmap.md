@@ -1,15 +1,24 @@
+# Payment evidence duplication
+
+- [x] Namespace all order-page sibling keys and audit the quick-delivery sheet (no collisions there).
+- [x] Replace inline full-size evidence with a thumbnail and isolated blurred fullscreen dialog.
+- [x] Verify 121 tests and a real-route regression with five changed source versions; owner order FG-001058 at 390px shows one card across five refreshes, a loaded private image, fullscreen zoom/reset, no overflow and no runtime or duplicate-key errors.
+
 # Delivery email clarity
+
 - [x] Highlight delivery emails on customer profiles, order details, Today cards and both Store order tables; show missing-email warnings.
 - [x] Show exact order delivery destinations in confirmed Store actions; keep credential account_email separate and let Store resolve recipients from order_id.
 - [x] Verify 118 tests, lint and clean build; owner phone flows at 390px verified real emails, missing-email warnings, profile history and both confirmation/cancel paths. No overflow at 430/983px; no real delivery sent.
 
 # Phone Today screen
+
 - [x] Add four tappable Today totals and focused lists with coupon/country order cards.
 - [x] Reuse secure proof viewing and confirmed delivery in a one-tap phone sheet.
 - [x] Leave an unavailable broadcast placeholder; integration skipped because the Store has no public stats endpoint, as requested.
 - [x] Test Today rules (110 tests passed), lint changed files, and verify owner Today lists and confirmation/cancel at 390px; no overflow at 430, 768 and 1280px. No delivery was sent.
 
 # New Store workflows
+
 - [x] Connect customer search and new snapshot fields, durable CRM message receipts and private top-up proofs.
 - [x] Add confirmed Store messaging, wallet adjustments and approve-and-deliver forms without persisting credentials.
 - [x] Add oldest-first proof review countdowns and in-session new-order alerts.
@@ -19,6 +28,7 @@
 - [ ] Backfill existing review-order evidence/timestamp in Store (blocked: FG-001018 source has no proof_submitted_at and its private proof endpoint returns 404; no timestamp or evidence is invented in CRM).
 
 # Store connection
+
 - [x] Reconcile transaction references from exact-linked order payments and provide an order-specific Store proof repair handoff.
 - [x] Verify 28 tests and current owner order readback, copied repair instructions and zero runtime errors; live proof endpoint is absent (404), existing Store admin proof endpoint rejects CRM authorization (401), and current expired website order has no submitted reference.
 - [x] Make Home an order-first operations workspace with payment review and urgent delivery queues.
@@ -40,12 +50,14 @@
 - [x] Confirm FoxGen sender imports are arriving (synced customer profiles and repeat orders read back in owner views).
 
 # FoxGen order operations
+
 - [x] Add separate owner-only order list/detail and Store actions.
 - [x] Add shared delivery clock, Dashboard metrics and connection status.
 - [x] Verify rules and authenticated empty list, Dashboard and Settings on desktop/mobile; keep native fulfillment unchanged. Action boundary tests use mocked Store responses.
 - [ ] Verify live Store delivery (blocked: requires a Store order eligible for delivery and permission to notify its customer; populated order/customer navigation is verified).
 
 # FOXGEN CRM redesign
+
 - [x] Apply shared branding and navigation across CRM pages.
 - [x] Improve the dashboard, Store order and member workspaces, and connection diagnostics without changing transaction rules.
 - [x] Verify owner search, real Store order/member navigation, filters, wallet tabs, signed-out evidence denial and report date controls at 390, 430, 768, 903, 1280 and 1600 px.
