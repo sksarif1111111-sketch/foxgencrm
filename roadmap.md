@@ -1,3 +1,11 @@
+# CRM backend specification audit
+
+- [ ] Verify inbound sync authentication, request limits, strict validation, duplicate rejection, versioning and retry responses.
+- [ ] Verify read-copy/linking/filtering rules and exclude secrets or delivery credentials from CRM persistence.
+- [ ] Verify owner-gated, idempotent outbound actions, real Store error mapping, redirect handling and temporary acknowledgements.
+- [ ] Verify private proof limits/caching, 15-second order polling, proof-only Web Push and health diagnostics/Test connection.
+- [ ] Add focused regression tests for every corrected rule; run the full suite and phone-sized owner checks without real Store side effects.
+
 # Payment evidence duplication
 
 - [x] Namespace all order-page sibling keys and audit the quick-delivery sheet (no collisions there).
