@@ -315,7 +315,7 @@ function FoxgenCustomerProfile() {
                         {text(info["product_name"] ?? order.name)}
                       </TableCell>
                       <TableCell className="min-w-48 max-w-64">
-                        <DeliveryEmail emails={deliveryEmails(info)} compact />
+                        <DeliveryEmail emails={deliveryEmails(info)} data={info} compact />
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <FoxgenSource data={info} />

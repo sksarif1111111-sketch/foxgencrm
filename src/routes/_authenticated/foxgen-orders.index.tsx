@@ -272,7 +272,7 @@ function FoxgenOrders() {
                       )}
                     </TableCell>
                     <TableCell className="min-w-48 max-w-64">
-                      <DeliveryEmail emails={deliveryEmails(d)} compact />
+                      <DeliveryEmail emails={deliveryEmails(d)} data={d} compact />
                     </TableCell>
                     <TableCell className="min-w-32 max-w-56 break-words">
                       {String(d["product_name"] ?? o.name ?? "—")}

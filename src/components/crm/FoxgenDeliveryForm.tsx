@@ -184,7 +184,7 @@ export function FoxgenDeliveryForm({
         {recipientHint ? ` (${recipientHint})` : ""}
       </p>
       <div className="mb-4">
-        <DeliveryEmail emails={emails} />
+        <DeliveryEmail emails={emails} data={data} />
       </div>
       {failedWarning && (
         <div

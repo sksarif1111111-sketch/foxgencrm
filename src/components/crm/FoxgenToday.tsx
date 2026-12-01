@@ -324,7 +324,7 @@ function TodayOrder({
         </div>
       </dl>
       <div className="mt-3">
-        <DeliveryEmail emails={deliveryEmails(d)} />
+        <DeliveryEmail emails={deliveryEmails(d)} data={d} />
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         {order.status === "delivered" ? "Delivered" : "Created"}{" "}

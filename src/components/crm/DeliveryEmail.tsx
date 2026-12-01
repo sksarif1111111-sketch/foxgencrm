@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, LoaderCircle, Mail } from "lucide-react";
+import { AlertTriangle, LoaderCircle, Mail, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
 import {
   allowedAction,
   deliveryEmails,
+  isBot,
   orderData,
   type FoxgenAction,
   type FoxgenOrder,
@@ -19,10 +20,22 @@ import {
 export function DeliveryEmail({
   emails,
   compact = false,
+  data,
 }: {
   emails: string[];
   compact?: boolean;
+  data?: Record<string, unknown>;
 }) {
+  if (!emails.length && data && (isBot(data) || !!data["telegram_user_id"])) {
+    const raw = data["telegram_username"] ?? data["username"] ?? data["customer_username"];
+    const user = typeof raw === "string" && raw.trim() ? `@${raw.trim().replace(/^@/, "")}` : "";
+    return (
+      <p className="flex items-start gap-2 text-sm font-semibold text-primary">
+        <Send className="mt-0.5 size-4 shrink-0" />
+        Telegram Chat Delivery{user ? ` (${user})` : ""}
+      </p>
+    );
+  }
   if (!emails.length)
     return (
       <p

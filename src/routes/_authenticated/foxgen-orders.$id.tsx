@@ -242,7 +242,7 @@ function FoxgenDetail() {
       />
       <section className="mb-5 rounded-lg border bg-card p-4 shadow-card sm:p-5">
         <div className="mb-4">
-          <DeliveryEmail emails={deliveryEmails(d)} />
+          <DeliveryEmail emails={deliveryEmails(d)} data={d} />
         </div>
         <h2 className="mb-4 text-lg font-extrabold">Order overview</h2>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
@@ -474,50 +474,37 @@ function FoxgenDetail() {
           </div>
         </section>
       </div>
-      <section className="mt-5 rounded-lg border bg-card p-4 shadow-card">
-        <h2 className="mb-4 text-lg font-semibold">Products & line items</h2>
-        {Array.isArray(d["line_items"] ?? d["items"]) ? (
-          <ul className="divide-y">
-            {(Array.isArray(d["line_items"])
-              ? d["line_items"]
-              : Array.isArray(d["items"])
-                ? d["items"]
-                : []
-            ).map((item, i) => {
-              const value =
-                typeof item === "object" && item !== null && !Array.isArray(item) ? item : {};
-              return (
-                <li key={i} className="flex flex-wrap justify-between gap-4 py-3">
-                  <span className="min-w-0 break-words font-bold">
-                    {text(
-                      value["name"] ??
-                        value["product_name"] ??
-                        (typeof item === "string" ? item : "—"),
-                    )}
-                    <span className="mt-1 block text-xs font-medium text-muted-foreground">
-                      {text(value["product_id"] ?? value["id"])}
-                    </span>
-                  </span>
-                  <span className="figure text-sm">
-                    {value["quantity"] != null ? `×${text(value["quantity"])}` : ""}{" "}
-                    <span className="block">
-                      Unit: {text(value["unit_price"] ?? value["price"])}
-                    </span>
-                    <span className="block">Total: {text(value["total"] ?? value["amount"])}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Field label="Product" value={d["product_name"] ?? (o.name || null)} />
-            <Field label="Product ID" value={d["product_id"]} />
-            <Field label="Quantity" value={d["quantity"]} />
-            <Field label="Unit price" value={d["unit_price"]} />
-          </dl>
-        )}
-      </section>
+      {(() => {
+        const list = Array.isArray(d["line_items"])
+          ? d["line_items"]
+          : Array.isArray(d["items"])
+            ? d["items"]
+            : [];
+        const first = list[0];
+        const item: Record<string, unknown> =
+          typeof first === "object" && first !== null && !Array.isArray(first)
+            ? (first as Record<string, unknown>)
+            : {};
+        const name =
+          item["name"] ??
+          item["product_name"] ??
+          (typeof first === "string" ? first : null) ??
+          d["product_name"] ??
+          (o.name || "—");
+        const qty = item["quantity"] ?? d["quantity"] ?? 1;
+        return (
+          <section className="mt-5 rounded-lg border bg-card p-4 shadow-card">
+            <h2 className="mb-2 text-lg font-semibold">Product</h2>
+            <p className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 font-bold">
+              <span className="min-w-0 break-words">{text(name)}</span>
+              <span className="figure">×{text(qty)}</span>
+            </p>
+            {list.length > 1 && (
+              <p className="mt-1 text-xs text-muted-foreground">+{list.length - 1} more item(s)</p>
+            )}
+          </section>
+        );
+      })()}
       {customerId && (
         <FoxgenCustomerActions
           key={customerId}
