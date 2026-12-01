@@ -15,37 +15,49 @@ export interface CataloguePushResult {
 }
 
 /** Await bounded batches: no detached work that can be lost when the worker stops. */
-export async function pushFoxgenCatalogue(products: CatalogueProduct[]): Promise<CataloguePushResult> {
+export async function pushFoxgenCatalogue(
+  products: CatalogueProduct[],
+): Promise<CataloguePushResult> {
   let pushed = 0;
   let failed = 0;
   const failures: CataloguePushFailure[] = [];
   let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(4, products.length) }, async () => {
-    while (cursor < products.length) {
-      const product = products[cursor++];
-      if (!product) continue;
-      try {
-        const result = await callFoxgenAction(catalogueAction(product));
-        if (result.ok) pushed++;
-        else {
+  await Promise.all(
+    Array.from({ length: Math.min(4, products.length) }, async () => {
+      while (cursor < products.length) {
+        const product = products[cursor++];
+        if (!product) continue;
+        try {
+          const result = await callFoxgenAction({
+            ...catalogueAction(product),
+            request_id: crypto.randomUUID(),
+          });
+          if (result.ok) pushed++;
+          else {
+            failed++;
+            if (failures.length < 25) {
+              failures.push({ product_id: product.id, name: product.name, error: result.error });
+            }
+            logger.warn("FoxGen catalogue push failed, local catalogue retained", {
+              product_id: product.id,
+              error: result.error,
+            });
+          }
+        } catch {
           failed++;
           if (failures.length < 25) {
-            failures.push({ product_id: product.id, name: product.name, error: result.error });
+            failures.push({
+              product_id: product.id,
+              name: product.name,
+              error: "Could not reach FoxGen Store.",
+            });
           }
-          logger.warn("FoxGen catalogue push failed, local catalogue retained", { product_id: product.id, error: result.error });
-        }
-      } catch {
-        failed++;
-        if (failures.length < 25) {
-          failures.push({
+          logger.warn("FoxGen catalogue push failed, local catalogue retained", {
             product_id: product.id,
-            name: product.name,
-            error: "Could not reach FoxGen Store.",
           });
         }
-        logger.warn("FoxGen catalogue push failed, local catalogue retained", { product_id: product.id });
       }
-    }
-  }));
+    }),
+  );
   return { pushed, failed, failures };
 }

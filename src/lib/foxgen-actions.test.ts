@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callFoxgenAction } from "./foxgen-actions.server";
 
+const requestId = "c9991bde-8d84-443f-9227-a889e18f6dfd";
+
 describe("FoxGen Store action boundary", () => {
   beforeEach(() => {
     vi.stubEnv("SHOP_CRM_ACTION_KEY", "test-only-fixture");
@@ -12,12 +14,12 @@ describe("FoxGen Store action boundary", () => {
   it("sends the action to the separate Store API without supplier calls", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetcher);
-    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toEqual({
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toEqual({
       ok: true,
     });
-    expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "https://foxyaihub.com/api/public/shop/v1/actions",
-    );
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxyaihub.com/api/public/shop/v1/actions");
     expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
       action: "approve",
       order_id: "FG-001234",
@@ -32,7 +34,9 @@ describe("FoxGen Store action boundary", () => {
       .mockResolvedValue(Response.json({ ok: true, delivery: { email: "sent" } }));
     vi.stubGlobal("fetch", fetcher);
     const orderId = "b9991bde-8d84-443f-9227-a889e18f6dfd";
-    expect(await callFoxgenAction({ action: "deliver_email", order_id: orderId })).toEqual({
+    expect(
+      await callFoxgenAction({ action: "deliver_email", order_id: orderId, request_id: requestId }),
+    ).toEqual({
       ok: true,
       delivery: { email: "sent" },
     });
@@ -110,19 +114,29 @@ describe("FoxGen Store action boundary", () => {
     vi.stubEnv("FOXGEN_SHOP_ACTION_KEY", "old-test-fixture");
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
-    expect((await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).ok).toBe(false);
+    expect(
+      (await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }))
+        .ok,
+    ).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
   });
   it("does not mistake an unacknowledged response for success", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({})));
-    expect((await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).ok).toBe(false);
+    expect(
+      (await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }))
+        .ok,
+    ).toBe(false);
   });
   it("provides a safe authorization error without leaking the response body", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response("private provider detail", { status: 401 })),
     );
-    const result = await callFoxgenAction({ action: "approve", order_id: "FG-001234" });
+    const result = await callFoxgenAction({
+      action: "approve",
+      order_id: "FG-001234",
+      request_id: requestId,
+    });
     expect(result).toEqual({
       ok: false,
       error: "The store did not authorize this action. Check the Store action key.",
@@ -131,9 +145,15 @@ describe("FoxGen Store action boundary", () => {
   it("does not retry an ambiguous timeout", async () => {
     const fetcher = vi.fn().mockRejectedValue(new Error("timeout"));
     vi.stubGlobal("fetch", fetcher);
-    expect((await callFoxgenAction({ action: "deliver_email", order_id: "FG-001234" })).ok).toBe(
-      false,
-    );
+    expect(
+      (
+        await callFoxgenAction({
+          action: "deliver_email",
+          order_id: "FG-001234",
+          request_id: requestId,
+        })
+      ).ok,
+    ).toBe(false);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("maps 4xx Store JSON error codes and real messages accurately", async () => {
@@ -176,7 +196,9 @@ describe("FoxGen Store action boundary", () => {
         ),
       ),
     );
-    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
       ok: false,
       code: "DELIVERY_FAILED",
       delivery: { telegram: "bot_blocked", email: "no_email" },
@@ -194,7 +216,9 @@ describe("FoxGen Store action boundary", () => {
           ),
         ),
     );
-    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
       ok: false,
       code: "REQUEST_IN_PROGRESS",
       error: "Still processing, wait a moment",
@@ -211,7 +235,9 @@ describe("FoxGen Store action boundary", () => {
           ),
         ),
     );
-    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
       ok: false,
       code: "ORDER_STATE_CONFLICT",
       error: "The store order has changed. Refresh it before trying again.",
@@ -228,7 +254,11 @@ describe("FoxGen Store action boundary", () => {
           ),
         ),
     );
-    const otherConflict = await callFoxgenAction({ action: "approve", order_id: "FG-001234" });
+    const otherConflict = await callFoxgenAction({
+      action: "approve",
+      order_id: "FG-001234",
+      request_id: requestId,
+    });
     expect(otherConflict).toMatchObject({ ok: false, error: "Already processed" });
     expect(otherConflict.ok ? "" : otherConflict.error.toLowerCase()).not.toContain(
       "order has changed",
@@ -246,19 +276,99 @@ describe("FoxGen Store action boundary", () => {
           ),
         ),
     );
-    expect(await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).toMatchObject({
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
       ok: false,
       code: "INSUFFICIENT_BALANCE",
       error: "Wallet balance is too low",
     });
   });
-  it("uses STORE_BASE_URL when configured and defaults to foxgenofficial.lovable.app", async () => {
+  it("rejects legacy success-only responses and requires ok:true", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ success: true })));
+    const result = await callFoxgenAction({
+      action: "approve",
+      order_id: "FG-001234",
+      request_id: requestId,
+    });
+    expect(result.ok).toBe(false);
+  });
+  it("never follows a redirect with the Store action key", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(null, { status: 302, headers: { Location: "https://new-store.example/x" } }),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    const result = await callFoxgenAction({
+      action: "approve",
+      order_id: "FG-001234",
+      request_id: requestId,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Store address changed"),
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[1].redirect).toBe("manual");
+  });
+  it("maps real Store NOT_DELIVERED and UNAUTHORIZED response shapes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            ok: false,
+            error: "Delivery failed",
+            code: "NOT_DELIVERED",
+            message: "No channel accepted delivery",
+            delivery: { telegram: "bot_blocked", account: "not_sent" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
+      ok: false,
+      code: "NOT_DELIVERED",
+      delivery: { telegram: "bot_blocked", account: "not_sent" },
+      error: "Delivery failed (Telegram: bot blocked · Store account: not sent)",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ ok: false, error: "Unauthorized", code: "UNAUTHORIZED" }),
+        ),
+    );
+    expect(
+      await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }),
+    ).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+      error: expect.stringContaining("action key"),
+    });
+  });
+  it("uses STORE_BASE_URL when configured and otherwise defaults to foxyaihub.com", async () => {
     vi.stubEnv("STORE_BASE_URL", "https://staging-store.example.com/");
     const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetcher);
-    expect((await callFoxgenAction({ action: "approve", order_id: "FG-001234" })).ok).toBe(true);
+    expect(
+      (await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId }))
+        .ok,
+    ).toBe(true);
     expect(fetcher.mock.calls[0]?.[0]).toBe(
       "https://staging-store.example.com/api/public/shop/v1/actions",
     );
+  });
+  it("refuses a non-HTTPS STORE_BASE_URL and retains the safe default", async () => {
+    vi.stubEnv("STORE_BASE_URL", "http://insecure-store.example.com");
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", fetcher);
+    await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId });
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxyaihub.com/api/public/shop/v1/actions");
   });
 });

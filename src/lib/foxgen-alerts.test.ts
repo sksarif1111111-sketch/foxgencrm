@@ -14,7 +14,7 @@ const order = (id: string, status: string): FoxgenOrder => ({
   source_updated_at: "2026-11-25T10:00:00Z",
 });
 describe("in-session order alerts", () => {
-  it("alerts new orders and newly submitted proof, not unchanged older orders", () => {
+  it("alerts only new proof review, never unpaid attempts or unchanged older orders", () => {
     const previous = new Map([
       ["old", false],
       ["review", true],
@@ -27,6 +27,6 @@ describe("in-session order alerts", () => {
         order("paid", "payment_submitted"),
         order("new", "awaiting_payment"),
       ]).map((row) => row.external_id),
-    ).toEqual(["paid", "new"]);
+    ).toEqual(["paid"]);
   });
 });

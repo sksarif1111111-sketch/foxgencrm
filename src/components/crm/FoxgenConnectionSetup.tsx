@@ -1,12 +1,18 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { Copy, RefreshCw, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { foxgenConnectionOptions } from "@/lib/foxgen-queries";
+import { testFoxgenConnection } from "@/lib/foxgen.functions";
 
-const buildSetup = (storeUrl: string, syncUrl: string) => `Connect FOXGEN AI STORE to the existing FoxGen CRM, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
+const buildSetup = (
+  storeUrl: string,
+  syncUrl: string,
+) => `Connect FOXGEN AI STORE to the existing FoxGen CRM, preserving the Store's own checkout, wallet ledger, inventory and Telegram bot.
 CRM sync URL: ${syncUrl}
 Use the owner's existing inbound sync key as server-only FOXGEN_CRM_API_KEY. Never send the login password. Do not rotate the key automatically.
 POST JSON { records: [...] } with Authorization: Bearer <sync key>; maximum 100 records and 256 KB per batch.
@@ -23,7 +29,32 @@ Verify one real Store order appears under CRM FoxGen Store Orders, links to the 
 
 export function FoxgenConnectionSetup() {
   const query = useQuery(foxgenConnectionOptions);
+  const testConnection = useServerFn(testFoxgenConnection);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    reachable: boolean;
+    status: number | null;
+    message?: string;
+    error?: string;
+  } | null>(null);
   const data = query.data;
+  async function runTest() {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      setTestResult(await testConnection());
+    } catch {
+      setTestResult({
+        ok: false,
+        reachable: false,
+        status: null,
+        error: "Could not run the connection test. Try again.",
+      });
+    } finally {
+      setTesting(false);
+    }
+  }
   async function copy() {
     if (!data?.storeUrl || !data?.crmSyncUrl) return;
     try {
@@ -45,9 +76,18 @@ export function FoxgenConnectionSetup() {
             disabled={query.isFetching}
           >
             <RefreshCw className={query.isFetching ? "animate-spin" : ""} />
-            Check connection
+            Refresh diagnostics
           </Button>
-          <Button variant="outline" size="sm" onClick={copy} disabled={!data?.storeUrl || !data?.crmSyncUrl}>
+          <Button variant="outline" size="sm" onClick={runTest} disabled={testing}>
+            <RefreshCw className={testing ? "animate-spin" : ""} />
+            {testing ? "Testing…" : "Test connection"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={copy}
+            disabled={!data?.storeUrl || !data?.crmSyncUrl}
+          >
             <Copy />
             Copy Store setup
           </Button>
@@ -59,6 +99,15 @@ export function FoxgenConnectionSetup() {
           </Button>
         </div>
       </div>
+      {testResult && (
+        <p
+          role={testResult.ok ? "status" : "alert"}
+          className={`text-sm ${testResult.ok ? "text-success" : "text-destructive"}`}
+        >
+          {testResult.message ?? testResult.error}
+          {testResult.status !== null ? ` HTTP ${testResult.status}.` : ""}
+        </p>
+      )}
       {query.isPending ? (
         <div aria-label="Checking connection" className="h-24 animate-pulse rounded-md bg-muted" />
       ) : query.isError ? (
@@ -72,10 +121,18 @@ export function FoxgenConnectionSetup() {
               <Badge variant={data.integration?.enabled ? "success" : "warning"}>
                 {data.integration?.enabled ? "Inbound sync enabled" : "Inbound sync not enabled"}
               </Badge>
-              <Badge variant={data.actionsConfigured ? "success" : "warning"}>
-                {data.actionsConfigured
-                  ? "Store action key saved · not live-verified"
-                  : "Store action key missing"}
+              <Badge
+                variant={
+                  data.actionsConfigured && testResult?.status !== 401 ? "success" : "warning"
+                }
+              >
+                {!data.actionsConfigured
+                  ? "Store action key missing"
+                  : testResult?.status === 401
+                    ? "Store action key rejected"
+                    : testResult?.ok
+                      ? "Store action key live-verified"
+                      : "Store action key saved · not live-verified"}
               </Badge>
             </div>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -85,6 +142,7 @@ export function FoxgenConnectionSetup() {
                 ["Payments", data.counts["payments"] ?? 0],
                 ["Refunds", data.counts["refunds"] ?? 0],
                 ["Products", data.counts["products"] ?? 0],
+                ["Expenses", data.counts["expenses"] ?? 0],
                 ["Inventory", data.counts["inventory"] ?? 0],
               ].map(([label, count]) => (
                 <div key={label} className="rounded-md border bg-muted/50 p-3">
@@ -93,10 +151,20 @@ export function FoxgenConnectionSetup() {
                 </div>
               ))}
             </dl>
-            <p className="text-sm text-muted-foreground">
-              Last import:{" "}
-              {data.latest ? new Date(data.latest).toLocaleString() : "No records received"}
-            </p>
+            <div className="space-y-1 text-sm text-muted-foreground">
+              <p className="break-all">
+                Store URL in use:{" "}
+                <span className="font-semibold text-foreground">{data.storeUrl}</span>
+              </p>
+              <p>
+                Last import:{" "}
+                {data.integration?.last_received_at
+                  ? new Date(data.integration.last_received_at).toLocaleString()
+                  : data.latest
+                    ? new Date(data.latest).toLocaleString()
+                    : "No records received"}
+              </p>
+            </div>
             <dl className="grid gap-2 border-t pt-3 text-sm sm:grid-cols-3">
               {[
                 ["Missing member links", data.missingCustomer],

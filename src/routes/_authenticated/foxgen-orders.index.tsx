@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/crm/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -177,6 +178,16 @@ function FoxgenOrders() {
             </SelectContent>
           </Select>
         </div>
+      </div>
+      <div className="mb-4 flex items-center gap-2">
+        <Checkbox
+          id="show-unpaid"
+          checked={search.show_unpaid === true}
+          onCheckedChange={(checked) => set({ show_unpaid: checked === true ? true : undefined })}
+        />
+        <Label htmlFor="show-unpaid" className="text-sm font-medium">
+          Show unpaid attempts
+        </Label>
       </div>
       {q.isRefetchError && (
         <p role="alert" className="mb-4 text-sm text-destructive">

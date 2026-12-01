@@ -25,7 +25,12 @@ const CHANNEL_LABELS: Record<string, string> = {
 
 function safeText(value: unknown, max = 300): string | null {
   if (typeof value !== "string") return null;
-  const clean = value.replace(/[\u0000-\u001F\u007F]+/g, " ").trim();
+  const clean = Array.from(value, (character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127 ? " " : character;
+  })
+    .join("")
+    .trim();
   return clean ? clean.slice(0, max) : null;
 }
 
@@ -53,12 +58,16 @@ function formatFailedChannels(
   if (outcomes) {
     const entries = Object.entries(outcomes);
     const failed = entries.filter(
-      ([, state]) => !["sent", "delivered", "ok", "visible_in_my_orders"].includes(state.toLowerCase()),
+      ([, state]) =>
+        !["sent", "delivered", "ok", "visible_in_my_orders"].includes(state.toLowerCase()),
     );
     const list = failed.length ? failed : entries;
     if (list.length) {
       return list
-        .map(([channel, state]) => `${CHANNEL_LABELS[channel] ?? channel}: ${state.replaceAll("_", " ")}`)
+        .map(
+          ([channel, state]) =>
+            `${CHANNEL_LABELS[channel] ?? channel}: ${state.replaceAll("_", " ")}`,
+        )
         .join(" · ");
     }
   }
@@ -78,9 +87,10 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
       error: "The store did not authorize this action. Check the Store action key.",
     };
   }
-  const record = body && typeof body === "object" && !Array.isArray(body)
-    ? (body as Record<string, unknown>)
-    : null;
+  const record =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
   const rawError = safeText(record?.["error"], 300);
   const errorAsCode = rawError && /^[A-Z][A-Z0-9_]{1,79}$/.test(rawError) ? rawError : undefined;
   const explicitCode = safeText(record?.["code"] ?? record?.["error_code"], 80) ?? undefined;
@@ -90,6 +100,13 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
   const delivery = record ? extractOutcomes(record["delivery"]) : undefined;
   const outcomeMap = delivery ?? channels;
 
+  if (code === "UNAUTHORIZED") {
+    return {
+      ok: false,
+      code,
+      error: "The store did not authorize this action. Check the Store action key.",
+    };
+  }
   if (code === "INSUFFICIENT_BALANCE") {
     return { ok: false, code, error: "Wallet balance is too low" };
   }
@@ -102,7 +119,7 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
       ...(delivery ? { delivery } : {}),
       error: details
         ? `Delivery failed (${details})`
-        : rawMessage ?? "Delivery failed — nothing was sent to the customer.",
+        : (rawMessage ?? "Delivery failed — nothing was sent to the customer."),
     };
   }
   if (code === "REQUEST_IN_PROGRESS") {
@@ -154,7 +171,8 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
 }
 
 export async function callFoxgenAction(
-  input: FoxgenAction | CustomerAction | ReturnType<typeof catalogueAction>,
+  input:
+    FoxgenAction | CustomerAction | (ReturnType<typeof catalogueAction> & { request_id: string }),
 ): Promise<ActionResult> {
   const key = process.env["SHOP_CRM_ACTION_KEY"];
   if (!key)
@@ -163,8 +181,7 @@ export async function callFoxgenAction(
       error: "Store actions are not connected. Add the Store action key in Lovable secrets.",
     };
   try {
-    const { request_id: requestId, ...payload } =
-      "request_id" in input ? input : { ...input, request_id: undefined };
+    const { request_id: requestId, ...payload } = input;
     const bodyText = JSON.stringify(
       input.action === "approve" ? { ...payload, send: false } : payload,
     );
@@ -181,11 +198,22 @@ export async function callFoxgenAction(
       signal: AbortSignal.timeout(25000),
       redirect: "manual",
     });
+    if (response.status >= 300 && response.status < 400) {
+      return {
+        ok: false,
+        error: "Store address changed — update STORE_BASE_URL; the redirect was not followed.",
+      };
+    }
     if (!response.ok) {
       // Never log provider bodies: delivery content and credentials can appear in them.
       console.error("FoxGen action failed", response.status);
       let errorBody: unknown = null;
-      if (response.status >= 400 && response.status < 500 && response.status !== 401 && response.status !== 403) {
+      if (
+        response.status >= 400 &&
+        response.status < 500 &&
+        response.status !== 401 &&
+        response.status !== 403
+      ) {
         try {
           errorBody = await response.json();
         } catch {
@@ -198,7 +226,7 @@ export async function callFoxgenAction(
     if (
       !body ||
       typeof body !== "object" ||
-      !(("ok" in body && body.ok === true) || ("success" in body && body.success === true)) ||
+      !("ok" in body && body.ok === true) ||
       ("error" in body && body.error)
     ) {
       return mapStoreError(response.status, body);

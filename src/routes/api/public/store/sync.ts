@@ -5,12 +5,22 @@ export const Route = createFileRoute("/api/public/store/sync")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          const { handleStoreSync } = await import("@/lib/store-sync");
+          const {
+            handleStoreSync,
+            hasSubmittedPaymentProof,
+            isNewerStoreVersion,
+            paymentProofPushMessage,
+          } = await import("@/lib/store-sync");
           return await handleStoreSync(request, {
             authorize: async (hash) => {
               // Credential lookup only. Do not read/write store records before authorization.
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              const { data, error } = await supabaseAdmin.from("store_integrations").select("id").eq("key_hash", hash).eq("enabled", true).maybeSingle();
+              const { data, error } = await supabaseAdmin
+                .from("store_integrations")
+                .select("id")
+                .eq("key_hash", hash)
+                .eq("enabled", true)
+                .maybeSingle();
               if (error) throw new Error(error.message);
               return data?.id ?? null;
             },
@@ -19,42 +29,55 @@ export const Route = createFileRoute("/api/public/store/sync")({
               const { canonicalStatus } = await import("@/lib/foxgen-marketplace");
               const waitingStatuses = new Set(["under_review", "payment_submitted"]);
               const incomingApproval = batch.records.filter(
-                (record) => record.entity === "orders" && waitingStatuses.has(canonicalStatus(record.status)),
+                (record) =>
+                  record.entity === "orders" &&
+                  waitingStatuses.has(canonicalStatus(record.status)) &&
+                  hasSubmittedPaymentProof(record),
               );
-              let alreadyWaiting = new Set<string>();
+              const existingById = new Map<
+                string,
+                { status: string; data: unknown; source_updated_at: string }
+              >();
               if (incomingApproval.length) {
                 const { data: existing } = await supabaseAdmin
                   .from("store_records")
-                  .select("external_id,status")
+                  .select("external_id,status,data,source_updated_at")
                   .eq("integration_id", id)
                   .eq("entity", "orders")
-                  .in("external_id", incomingApproval.map((r) => r.external_id));
-                alreadyWaiting = new Set(
-                  (existing ?? [])
-                    .filter((row) => waitingStatuses.has(canonicalStatus(row.status)))
-                    .map((row) => row.external_id),
-                );
+                  .in(
+                    "external_id",
+                    incomingApproval.map((r) => r.external_id),
+                  );
+                for (const row of existing ?? []) existingById.set(row.external_id, row);
               }
-              const { data, error } = await supabaseAdmin.rpc("ingest_store_records", { _integration_id: id, _records: JSON.parse(JSON.stringify(batch.records)) });
+              const { data, error } = await supabaseAdmin.rpc("ingest_store_records", {
+                _integration_id: id,
+                _records: JSON.parse(JSON.stringify(batch.records)),
+              });
               if (error) throw new Error(error.message);
-              const newlyWaiting = incomingApproval.filter((r) => !alreadyWaiting.has(r.external_id));
+              const newlyWaiting = incomingApproval.filter((record) => {
+                const existing = existingById.get(record.external_id);
+                if (existing && !isNewerStoreVersion(record.updated_at, existing.source_updated_at))
+                  return false;
+                return !(
+                  existing &&
+                  waitingStatuses.has(canonicalStatus(existing.status)) &&
+                  hasSubmittedPaymentProof({
+                    data:
+                      existing.data &&
+                      typeof existing.data === "object" &&
+                      !Array.isArray(existing.data)
+                        ? (existing.data as Record<string, unknown>)
+                        : {},
+                  })
+                );
+              });
               if (newlyWaiting.length) {
                 try {
                   const { broadcastWebPush } = await import("@/lib/web-push.server");
                   const first = newlyWaiting[0];
-                  const firstOrderNumber =
-                    typeof first?.data?.["order_number"] === "string" && first.data["order_number"].trim()
-                      ? first.data["order_number"].trim()
-                      : first?.name || first?.external_id || "New order";
                   await broadcastWebPush(supabaseAdmin, {
-                    title:
-                      newlyWaiting.length === 1
-                        ? `Order waiting for approval: ${firstOrderNumber}`
-                        : `${newlyWaiting.length} orders waiting for approval`,
-                    body:
-                      newlyWaiting.length === 1
-                        ? `${first?.name || firstOrderNumber} needs payment review.`
-                        : `Includes ${firstOrderNumber} and ${newlyWaiting.length - 1} more.`,
+                    ...paymentProofPushMessage(newlyWaiting.length),
                     url:
                       newlyWaiting.length === 1 && first
                         ? `/foxgen-orders/${encodeURIComponent(first.external_id)}`
@@ -69,8 +92,14 @@ export const Route = createFileRoute("/api/public/store/sync")({
             },
           });
         } catch (error) {
-          console.error("Store sync failed", error instanceof Error ? error.message : "Unknown error");
-          return Response.json({ error: "Store sync unavailable; retry the same batch" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+          console.error(
+            "Store sync failed",
+            error instanceof Error ? error.message : "Unknown error",
+          );
+          return Response.json(
+            { error: "Store sync unavailable; retry the same batch" },
+            { status: 503, headers: { "Cache-Control": "no-store" } },
+          );
         }
       },
     },

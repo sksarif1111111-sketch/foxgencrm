@@ -21,9 +21,7 @@ export function FoxgenOrderAlerts() {
     previous.current = new Map(q.data.map((order) => [order.external_id, needsReview(order)]));
     for (const order of arrivals.slice(0, 3)) {
       const number = String(orderData(order.data)["order_number"] ?? order.external_id);
-      const title = needsReview(order)
-        ? `Payment waiting for approval · ${number}`
-        : `New Store order · ${number}`;
+      const title = `Payment waiting for approval · ${number}`;
       toast.info(title, {
         action: {
           label: "Open order",
@@ -32,7 +30,10 @@ export function FoxgenOrderAlerts() {
         },
       });
       if (enabled && "Notification" in window && Notification.permission === "granted")
-        new Notification(title, { tag: `foxgen-${order.external_id}` });
+        new Notification("Payment proof waiting for approval", {
+          body: "Open FOXGEN CRM to review a Store order.",
+          tag: `foxgen-${order.external_id}`,
+        });
     }
     if (enabled && arrivals.length && audio.current) {
       const context = audio.current;

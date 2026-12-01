@@ -4,6 +4,7 @@ import {
   allowedAction,
   deliveryClock,
   foxgenMetrics,
+  visibleStoreOrder,
   type FoxgenOrder,
 } from "./foxgen-orders";
 
@@ -20,6 +21,18 @@ const row = (status: string, data: FoxgenOrder["data"]): FoxgenOrder => ({
   received_at: "2026-11-11T00:25:00Z",
   source_updated_at: "2026-11-11T00:25:00Z",
 });
+describe("Store order visibility", () => {
+  it("hides unpaid attempts unless explicitly enabled", () => {
+    expect(visibleStoreOrder(row("pending_payment", {}))).toBe(false);
+    expect(visibleStoreOrder(row("awaiting_payment", {}), true)).toBe(true);
+  });
+  it("shows unpaid-status orders with proof and every later status", () => {
+    expect(visibleStoreOrder(row("awaiting_payment", { has_payment_proof: true }))).toBe(true);
+    expect(visibleStoreOrder(row("under_review", {}))).toBe(true);
+    expect(visibleStoreOrder(row("delivered", {}))).toBe(true);
+  });
+});
+
 describe("FoxGen delivery rules", () => {
   it("defaults to a 30 minute window", () => {
     expect(deliveryClock("2026-11-11T00:15:00Z", undefined, null, now)?.label).toBe(
@@ -126,6 +139,18 @@ describe("FoxGen delivery rules", () => {
       allowedAction("deliver_email", row("awaiting_fulfillment", { ...d, has_fulfillment: false })),
     ).toBe(false);
   });
+  it("requires a UUID idempotency key for every order action", () => {
+    expect(ActionSchema.safeParse({ action: "approve", order_id: "FG-001234" }).success).toBe(
+      false,
+    );
+    expect(
+      ActionSchema.safeParse({
+        action: "approve",
+        order_id: "FG-001234",
+        request_id: "c9991bde-8d84-443f-9227-a889e18f6dfd",
+      }).success,
+    ).toBe(true);
+  });
   it("reject requires a short reason", () => {
     expect(
       ActionSchema.safeParse({ action: "reject", order_id: "FG-001234", reason: " " }).success,
@@ -135,6 +160,7 @@ describe("FoxGen delivery rules", () => {
         action: "reject",
         order_id: "FG-001234",
         reason: "Payment not received",
+        request_id: "c9991bde-8d84-443f-9227-a889e18f6dfd",
       }).success,
     ).toBe(true);
   });
@@ -146,6 +172,7 @@ describe("FoxGen delivery rules", () => {
           order_id: "FG-001234",
           kind,
           content: "Delivery content",
+          request_id: "c9991bde-8d84-443f-9227-a889e18f6dfd",
         }).success,
       ).toBe(true);
     expect(

@@ -78,7 +78,9 @@ export function EmailDeliveryButton({
   order: FoxgenOrder;
   disabled: boolean;
   busy: boolean;
-  onSend: (input: Extract<FoxgenAction, { action: "deliver_email" }>) => Promise<void>;
+  onSend: (
+    input: Omit<Extract<FoxgenAction, { action: "deliver_email" }>, "request_id">,
+  ) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const d = orderData(order.data);

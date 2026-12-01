@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchStoreProof } from "./foxgen-proof.server";
+import { fetchStoreProof, probeStoreConnection } from "./foxgen-proof.server";
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -70,6 +70,43 @@ describe("private payment evidence", () => {
     const result = await fetchStoreProof("id", "test");
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain("secret detail");
+  });
+  it("probes the proof endpoint without an ID and accepts the expected 400 response", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 400 }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await probeStoreConnection("test-key")).toMatchObject({
+      ok: true,
+      reachable: true,
+      status: 400,
+    });
+    expect(fetcher.mock.calls[0]?.[0]).toBe(
+      "https://foxyaihub.com/api/public/shop/v1/payment-proof/",
+    );
+    expect(fetcher.mock.calls[0]?.[1].redirect).toBe("manual");
+  });
+  it("distinguishes a rejected key from a moved address during the connection probe", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    expect(await probeStoreConnection("bad-key")).toMatchObject({
+      ok: false,
+      reachable: true,
+      status: 401,
+      error: expect.stringContaining("key was rejected"),
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 307 })));
+    expect(await probeStoreConnection("test-key")).toMatchObject({
+      ok: false,
+      reachable: false,
+      status: 307,
+      error: expect.stringContaining("Store address changed"),
+    });
+  });
+  it("fails the probe on an unexpected endpoint response", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    expect(await probeStoreConnection("test-key")).toMatchObject({
+      ok: false,
+      reachable: true,
+      status: 404,
+    });
   });
   it("uses STORE_BASE_URL when set", async () => {
     vi.stubEnv("STORE_BASE_URL", "https://custom-store.example.com/");

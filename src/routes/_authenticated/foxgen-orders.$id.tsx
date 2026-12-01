@@ -47,6 +47,7 @@ import {
   slaMinutes,
   timestamp,
   type FoxgenAction,
+  type FoxgenActionInput,
   type FoxgenOrder,
 } from "@/lib/foxgen-orders";
 import type { Json } from "@/integrations/supabase/types";
@@ -128,7 +129,11 @@ function FoxgenDetail() {
   const [form, setForm] = useState<"reject" | "request_info" | "add_fulfillment" | null>(null);
   const [content, setContent] = useState("");
   const [kind, setKind] = useState<"link" | "code" | "instructions">("link");
-  const [confirmReject, setConfirmReject] = useState<string | null>(null);
+  const [confirmReject, setConfirmReject] = useState<Extract<
+    FoxgenAction,
+    { action: "reject" }
+  > | null>(null);
+  const [retryAction, setRetryAction] = useState<FoxgenAction | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [verified, setVerified] = useState(false);
   const source = q.data;
@@ -157,30 +162,41 @@ function FoxgenDetail() {
     setContent("");
     setForm(next);
   }
-  async function run(input: FoxgenAction) {
+  async function run(input: FoxgenActionInput | FoxgenAction) {
     if (!source || busy || (input.action === "approve" && !verified)) return;
-    setBusy(input.action);
+    const parsed = ActionSchema.safeParse({
+      ...input,
+      request_id: "request_id" in input ? input.request_id : crypto.randomUUID(),
+    });
+    if (!parsed.success) {
+      setError("Enter the required details before sending.");
+      return;
+    }
+    const action = parsed.data;
+    setBusy(action.action);
     setError(null);
+    setRetryAction(null);
     try {
-      const r = await operate({ data: input });
+      const r = await operate({ data: action });
       if (!r.ok) {
+        setRetryAction(action);
         setError(r.error);
         toast.error(r.error);
         return;
       }
       const next = { ...d };
       let status = o.status;
-      if (input.action === "approve") {
+      if (action.action === "approve") {
         status = "payment_confirmed";
         next["confirmed_at"] ??= new Date().toISOString();
       }
-      if (input.action === "reject") status = "rejected";
-      if (input.action === "add_fulfillment") next["has_fulfillment"] = true;
-      if (input.action === "deliver_email" || input.action === "deliver_telegram") {
+      if (action.action === "reject") status = "rejected";
+      if (action.action === "add_fulfillment") next["has_fulfillment"] = true;
+      if (action.action === "deliver_email" || action.action === "deliver_telegram") {
         status = "delivered";
         next["delivered_at"] = new Date().toISOString();
       }
-      const message = successMessages[input.action];
+      const message = successMessages[action.action];
       setOverlay({ version: source.source_updated_at, status, data: next, message });
       toast.success(message);
       setForm(null);
@@ -188,6 +204,7 @@ function FoxgenDetail() {
       setContent("");
       await qc.invalidateQueries({ queryKey: ["foxgen"] });
     } catch {
+      setRetryAction(action);
       const message =
         "Could not reach the store. Check the order's latest status before trying again.";
       setError(message);
@@ -304,9 +321,17 @@ function FoxgenDetail() {
         </p>
       )}
       {error && !form && (
-        <p role="alert" className="mb-4 text-sm text-destructive">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center gap-3 text-sm text-destructive"
+        >
+          <p>{error}</p>
+          {retryAction && !busy && (
+            <Button variant="outline" size="sm" onClick={() => run(retryAction)}>
+              Retry same request
+            </Button>
+          )}
+        </div>
       )}
       {q.isRefetchError && (
         <p role="alert" className="mb-4 text-sm text-destructive">
@@ -555,14 +580,20 @@ function FoxgenDetail() {
                   : form === "request_info"
                     ? { action: form, order_id: id, message: content }
                     : { action: "add_fulfillment", order_id: id, kind, content };
-              const parsed = ActionSchema.safeParse(input);
+              const retryId =
+                retryAction &&
+                JSON.stringify({ ...retryAction, request_id: null }) ===
+                  JSON.stringify({ ...input, request_id: null })
+                  ? retryAction.request_id
+                  : crypto.randomUUID();
+              const parsed = ActionSchema.safeParse({ ...input, request_id: retryId });
               if (!parsed.success) {
                 setError("Enter the required details before sending.");
                 return;
               }
               if (parsed.data.action === "reject") {
                 setError(null);
-                setConfirmReject(parsed.data.reason);
+                setConfirmReject(parsed.data);
                 return;
               }
               run(parsed.data);
@@ -650,7 +681,7 @@ function FoxgenDetail() {
             </div>
           </dl>
           <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border p-3 text-sm">
-            {confirmReject}
+            {confirmReject?.reason}
           </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -672,7 +703,7 @@ function FoxgenDetail() {
               variant="destructive"
               disabled={!!busy || !confirmReject}
               onClick={() => {
-                if (confirmReject) run({ action: "reject", order_id: id, reason: confirmReject });
+                if (confirmReject) run(confirmReject);
               }}
             >
               {busy === "reject" ? <LoaderCircle className="animate-spin" /> : <X />}

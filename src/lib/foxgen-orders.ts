@@ -29,6 +29,7 @@ export const FoxgenSearch = z.object({
     .catch(undefined),
   channel: z.enum(["all", "website", "bot"]).optional().catch(undefined),
   page: z.number().int().min(0).optional().catch(undefined),
+  show_unpaid: z.boolean().optional().catch(undefined),
 });
 export type FoxgenFilters = z.infer<typeof FoxgenSearch>;
 export const DeliveryFieldsSchema = z
@@ -83,12 +84,19 @@ export const ActionSchema = z.discriminatedUnion("action", [
       request_id: z.string().uuid(),
     })
     .strict(),
-  z.object({ action: z.literal("approve"), order_id: z.string().min(1).max(200) }).strict(),
+  z
+    .object({
+      action: z.literal("approve"),
+      order_id: z.string().min(1).max(200),
+      request_id: z.string().uuid(),
+    })
+    .strict(),
   z
     .object({
       action: z.literal("reject"),
       order_id: z.string().min(1).max(200),
       reason: z.string().trim().min(1).max(500),
+      request_id: z.string().uuid(),
     })
     .strict(),
   z
@@ -97,21 +105,38 @@ export const ActionSchema = z.discriminatedUnion("action", [
       order_id: z.string().min(1).max(200),
       kind: z.enum(["link", "code", "instructions"]),
       content: z.string().trim().min(1).max(10000),
+      request_id: z.string().uuid(),
     })
     .strict(),
-  z.object({ action: z.literal("deliver_email"), order_id: z.string().min(1).max(200) }).strict(),
   z
-    .object({ action: z.literal("deliver_telegram"), order_id: z.string().min(1).max(200) })
+    .object({
+      action: z.literal("deliver_email"),
+      order_id: z.string().min(1).max(200),
+      request_id: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("deliver_telegram"),
+      order_id: z.string().min(1).max(200),
+      request_id: z.string().uuid(),
+    })
     .strict(),
   z
     .object({
       action: z.literal("request_info"),
       order_id: z.string().min(1).max(200),
       message: z.string().trim().min(1).max(2000),
+      request_id: z.string().uuid(),
     })
     .strict(),
 ]);
 export type FoxgenAction = z.infer<typeof ActionSchema>;
+export type FoxgenActionInput = FoxgenAction extends infer Action
+  ? Action extends FoxgenAction
+    ? Omit<Action, "request_id">
+    : never
+  : never;
 export function orderData(value: Json): Record<string, Json | undefined> {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
@@ -161,6 +186,16 @@ export function deliveryClock(
 }
 export function clockRunning(status: string) {
   return ["payment_confirmed", "awaiting_fulfillment", "delayed"].includes(canonicalStatus(status));
+}
+export function visibleStoreOrder(
+  order: Pick<FoxgenOrder, "status" | "data">,
+  showUnpaid = false,
+): boolean {
+  if (showUnpaid) return true;
+  return (
+    marketplaceData(order.data)["has_payment_proof"] === true ||
+    canonicalStatus(order.status) !== "awaiting_payment"
+  );
 }
 export function isBot(data: Record<string, unknown>) {
   return ["bot", "telegram"].includes(

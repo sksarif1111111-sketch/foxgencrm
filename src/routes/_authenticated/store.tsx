@@ -138,7 +138,7 @@ function StorePage() {
     <>
       <PageHeader
         title="Store Connection"
-        description={d?.store_url || connection.data?.storeUrl || undefined}
+        description={connection.data?.storeUrl || undefined}
         actions={
           <Button
             variant="outline"

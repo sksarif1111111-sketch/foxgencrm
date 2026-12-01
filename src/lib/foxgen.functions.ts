@@ -7,6 +7,7 @@ import {
   allowedAction,
   FoxgenSearch,
   foxgenMetrics,
+  visibleStoreOrder,
   type FoxgenOrder,
 } from "./foxgen-orders";
 import { callFoxgenAction } from "./foxgen-actions.server";
@@ -373,7 +374,7 @@ export const operateFoxgenCustomer = createServerFn({ method: "POST" })
           customer_external_id: data.customer_id,
           order_external_id: data.order_id ?? null,
           message: data.message,
-          channels: result.channels ?? {},
+          channels: result.channels ?? result.delivery ?? {},
         },
         { onConflict: "request_id", ignoreDuplicates: true },
       );
@@ -391,6 +392,8 @@ export const getFoxgenOrders = createServerFn({ method: "GET" })
       .select("*", { count: "exact" })
       .eq("integration_id", "foxgen")
       .eq("entity", "orders");
+    if (!data.show_unpaid)
+      q = q.or("data->>has_payment_proof.eq.true,status.not.in.(awaiting_payment,pending_payment)");
     if (data.status && data.status !== "all")
       q = q.in("status", STATUS_GROUPS[data.status] ?? [data.status]);
     if (data.payment && data.payment !== "all") {
@@ -421,11 +424,13 @@ export const getFoxgenOrders = createServerFn({ method: "GET" })
       .range(page * 50, page * 50 + 49);
     if (error) throw new Error("Could not load Store orders. Try again in a moment.");
     return {
-      rows: (rows ?? []).map((row) => ({
-        ...row,
-        status: canonicalStatus(row.status),
-        data: marketplaceData(row.data) as FoxgenOrder["data"],
-      })),
+      rows: (rows ?? [])
+        .filter((row) => visibleStoreOrder(row, data.show_unpaid))
+        .map((row) => ({
+          ...row,
+          status: canonicalStatus(row.status),
+          data: marketplaceData(row.data) as FoxgenOrder["data"],
+        })),
       count: count ?? 0,
     };
   });
@@ -523,6 +528,43 @@ export const getFoxgenConnection = createServerFn({ method: "GET" })
       checkedAt: new Date().toISOString(),
     };
   });
+export const testFoxgenConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const role = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (role.error || !role.data) throw new Error("Only the owner can test this connection.");
+    const key = process.env["SHOP_CRM_ACTION_KEY"];
+    if (!key)
+      return {
+        ok: false as const,
+        reachable: false as const,
+        status: null,
+        error: "Store action key missing.",
+        storeUrl: getStoreBaseUrl(),
+        checkedAt: new Date().toISOString(),
+      };
+    try {
+      const { probeStoreConnection } = await import("./foxgen-proof.server");
+      return {
+        ...(await probeStoreConnection(key)),
+        storeUrl: getStoreBaseUrl(),
+        checkedAt: new Date().toISOString(),
+      };
+    } catch {
+      return {
+        ok: false as const,
+        reachable: false as const,
+        status: null,
+        error: "Could not reach the Store. Check STORE_BASE_URL and try again.",
+        storeUrl: getStoreBaseUrl(),
+        checkedAt: new Date().toISOString(),
+      };
+    }
+  });
+
 export const getFoxgenMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

@@ -1,10 +1,11 @@
 # CRM backend specification audit
 
-- [ ] Verify inbound sync authentication, request limits, strict validation, duplicate rejection, versioning and retry responses.
-- [ ] Verify read-copy/linking/filtering rules and exclude secrets or delivery credentials from CRM persistence.
-- [ ] Verify owner-gated, idempotent outbound actions, real Store error mapping, redirect handling and temporary acknowledgements.
-- [ ] Verify private proof limits/caching, 15-second order polling, proof-only Web Push and health diagnostics/Test connection.
-- [ ] Add focused regression tests for every corrected rule; run the full suite and phone-sized owner checks without real Store side effects.
+- [x] Verify inbound sync authentication, request limits, strict validation, duplicate rejection, versioning and retry responses.
+- [x] Verify read-copy/linking/filtering rules and reject secrets, delivery credentials or screenshot bytes in CRM persistence.
+- [x] Verify owner-gated, idempotent outbound actions, real Store error mapping, redirect handling and temporary acknowledgements.
+- [x] Verify private proof limits/caching, 15-second order polling, proof-only Web Push and health diagnostics/Test connection.
+- [x] Verify 137 tests, clean types/build, and owner phone layouts at 390px without real customer side effects; unpaid attempts are hidden by default and the evidence route regression still passes.
+- [ ] Live Store action-key acceptance (blocked: the read-only foxyaihub.com health probe returned HTTP 401; replace or align SHOP_CRM_ACTION_KEY on the Store/CRM before customer actions).
 
 # Payment evidence duplication
 

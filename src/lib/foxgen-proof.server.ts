@@ -1,5 +1,43 @@
 import { getStoreBaseUrl } from "./store-url.server";
 
+export async function probeStoreConnection(key: string) {
+  const response = await fetch(`${getStoreBaseUrl()}/api/public/shop/v1/payment-proof/`, {
+    headers: { Authorization: `Bearer ${key}` },
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (response.status >= 300 && response.status < 400) {
+    return {
+      ok: false as const,
+      reachable: false as const,
+      status: response.status,
+      error: "Store address changed — update STORE_BASE_URL; the redirect was not followed.",
+    };
+  }
+  if (response.status === 400) {
+    return {
+      ok: true as const,
+      reachable: true as const,
+      status: response.status,
+      message: "Store reached and the action key was accepted.",
+    };
+  }
+  if (response.status === 401) {
+    return {
+      ok: false as const,
+      reachable: true as const,
+      status: response.status,
+      error: "Store reached, but the action key was rejected.",
+    };
+  }
+  return {
+    ok: false as const,
+    reachable: true as const,
+    status: response.status,
+    error: `Store returned an unexpected response (${response.status}); expected 400 or 401.`,
+  };
+}
+
 export async function fetchStoreProof(
   orderId: string,
   key: string,
