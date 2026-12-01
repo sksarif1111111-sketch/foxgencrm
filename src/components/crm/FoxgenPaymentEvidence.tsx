@@ -115,18 +115,20 @@ export function FoxgenPaymentEvidence({
       )}
       {proof &&
         (proof.mime === "application/pdf" ? (
-          <object data={proof.url} type="application/pdf" className="h-[60vh] w-full">
+          <object data={proof.url} type="application/pdf" className="h-[75dvh] w-full">
             <a href={proof.url} target="_blank" rel="noreferrer">
               Open payment slip
             </a>
           </object>
         ) : (
-          <div className="max-h-[60vh] overflow-auto rounded-md border bg-muted">
+          <div className="flex max-h-[75dvh] justify-center overflow-auto rounded-md border bg-muted">
             <img
               src={proof.url}
               alt="Customer-submitted payment screenshot"
-              className="max-w-none"
-              style={{ width: `${zoom}%` }}
+              className={
+                zoom === 100 ? "max-h-[75dvh] w-auto max-w-full object-contain" : "max-w-none"
+              }
+              style={zoom === 100 ? undefined : { width: `${zoom}%` }}
             />
           </div>
         ))}
@@ -151,9 +153,13 @@ export function FoxgenPaymentEvidence({
       open={open}
       onOpenChange={(value) => {
         setOpen(value);
+        if (!value) setZoom(100);
       }}
     >
-      <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
+      <DialogContent
+        overlayClassName="bg-black/60 backdrop-blur-md"
+        className="max-h-[95dvh] w-[96vw] max-w-5xl overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle className="break-all">
             {kind === "topup" ? "Wallet top-up evidence" : "Payment evidence"} ·{" "}
@@ -225,7 +231,26 @@ export function FoxgenPaymentEvidence({
           Loading payment screenshot…
         </p>
       )}
-      {proof && !open && viewer}
+      {proof && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="group relative block h-40 w-32 overflow-hidden rounded-md border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Open payment screenshot full screen"
+          title="Open full screen"
+        >
+          {proof.mime === "application/pdf" ? (
+            <span className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              PDF slip
+            </span>
+          ) : (
+            <img src={proof.url} alt="" className="h-full w-full object-cover object-top" />
+          )}
+          <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs text-white opacity-90 group-hover:opacity-100">
+            Tap to enlarge
+          </span>
+        </button>
+      )}
       {error && !open && (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-destructive">
