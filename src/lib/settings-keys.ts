@@ -1,6 +1,6 @@
 /** Store settings kept in the settings table. Secrets (API key, bot token) never live here. */
 export const SETTING_DEFAULTS = {
-  store_name: "Digital Store",
+  store_name: "Foxy AI Hub",
   currency_symbol: "$",
   default_markup_percentage: "20",
   low_balance_threshold: "50",
@@ -19,7 +19,9 @@ export const SETTING_DEFAULTS = {
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 export type Settings = Record<SettingKey, string>;
 
-export function withDefaults(rows: { key: string; value: string | null }[] | null | undefined): Settings {
+export function withDefaults(
+  rows: { key: string; value: string | null }[] | null | undefined,
+): Settings {
   const out: Settings = { ...SETTING_DEFAULTS };
   for (const r of rows ?? []) {
     if (r.key in SETTING_DEFAULTS && r.value !== null) out[r.key as SettingKey] = r.value;

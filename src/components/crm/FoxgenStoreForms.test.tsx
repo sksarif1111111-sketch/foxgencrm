@@ -41,9 +41,27 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 describe("Store form action safeguards", () => {
+  it("blocks offline delivery without losing temporary owner fields", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    render(<FoxgenDeliveryForm order={order} verified onDelivered={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-offline-check" },
+    });
+    online.mockReturnValue(false);
+    fireEvent(window, new Event("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    expect(mocks.operate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Password")).toHaveValue("temporary-offline-check");
+    online.mockReturnValue(true);
+    fireEvent(window, new Event("online"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    expect(screen.getByRole("button", { name: "Confirm & Deliver" })).toBeEnabled();
+    expect(mocks.operate).not.toHaveBeenCalled();
+  });
   it("sends the exact Store order email action only after confirmation", async () => {
     const send = vi.fn().mockResolvedValue(undefined);
     const emailOrder = {

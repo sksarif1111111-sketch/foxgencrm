@@ -1,9 +1,10 @@
 # Foxy AI Hub phone app
 
-- [ ] Update visible branding and home-screen app metadata/icons to Foxy AI Hub.
-- [ ] Add phone installation controls and safe-area/touch-friendly navigation; preserve online owner-only operations.
-- [ ] Add post-delivery thank-you wording through the existing Store delivery message, without a separate duplicate message.
-- [ ] Verify phone order/proof/confirmation flows and tests; report any live Store connection blocker.
+- [x] Update visible branding and home-screen app metadata to Foxy AI Hub; retain the existing fox app icons and installation start URL.
+- [x] Add phone installation controls and safe-area/touch-friendly navigation; preserve online owner-only operations.
+- [x] Include the thank-you in combined Store delivery notes and native delivery messages, without a separate duplicate message.
+- [x] Verify owner phone navigation, order/confirmation/cancel, one evidence card, offline field retention and layouts at 360/390/430/890/1280px; all 141 tests passed. Store name saved and read back through Settings. No real delivery sent.
+- [ ] Verify actual Store delivery/thank-you receipt (blocked: the read-only health probe still returns HTTP 401 after updating the CRM action key; the Store must accept the same key, then an authorized delivery test is needed).
 
 # CRM backend specification audit
 
