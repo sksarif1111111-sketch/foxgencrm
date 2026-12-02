@@ -1,4 +1,5 @@
 import type { CustomerAction, FoxgenAction } from "./foxgen-orders";
+import type { AnnouncementAction } from "./announcements";
 import type { catalogueAction } from "./foxgen-catalogue";
 import { getStoreBaseUrl } from "./store-url.server";
 import { withDeliveryThanks } from "./delivery-thanks";
@@ -9,6 +10,11 @@ export type ActionResult =
       channels?: Record<string, string>;
       delivery?: Record<string, string>;
       balance_usd?: number;
+      eligible_count?: number;
+      sent_count?: number;
+      blocked_count?: number;
+      failed_count?: number;
+      opted_out_count?: number;
     }
   | {
       ok: false;
@@ -33,6 +39,13 @@ function safeText(value: unknown, max = 300): string | null {
     .join("")
     .trim();
   return clean ? clean.slice(0, max) : null;
+}
+
+function extractCount(body: object, key: string): number | undefined {
+  const value = (body as Record<string, unknown>)[key];
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10000000
+    ? value
+    : undefined;
 }
 
 function extractOutcomes(value: unknown): Record<string, string> | undefined {
@@ -178,7 +191,10 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
 
 export async function callFoxgenAction(
   input:
-    FoxgenAction | CustomerAction | (ReturnType<typeof catalogueAction> & { request_id: string }),
+    | FoxgenAction
+    | CustomerAction
+    | AnnouncementAction
+    | (ReturnType<typeof catalogueAction> & { request_id: string }),
 ): Promise<ActionResult> {
   const key = process.env["SHOP_CRM_ACTION_KEY"];
   if (!key)
@@ -246,6 +262,11 @@ export async function callFoxgenAction(
     // Only expose bounded delivery outcomes, never provider credentials or fulfilment content.
     const channels = "channels" in body ? extractOutcomes(body.channels) : undefined;
     const delivery = "delivery" in body ? extractOutcomes(body.delivery) : undefined;
+    const eligibleCount = extractCount(body, "eligible_count");
+    const sentCount = extractCount(body, "sent_count");
+    const blockedCount = extractCount(body, "blocked_count");
+    const failedCount = extractCount(body, "failed_count");
+    const optedOutCount = extractCount(body, "opted_out_count");
     return {
       ok: true,
       ...(channels ? { channels } : {}),
@@ -255,6 +276,11 @@ export async function callFoxgenAction(
       Number.isFinite(body.balance_usd)
         ? { balance_usd: body.balance_usd }
         : {}),
+      ...(eligibleCount !== undefined ? { eligible_count: eligibleCount } : {}),
+      ...(sentCount !== undefined ? { sent_count: sentCount } : {}),
+      ...(blockedCount !== undefined ? { blocked_count: blockedCount } : {}),
+      ...(failedCount !== undefined ? { failed_count: failedCount } : {}),
+      ...(optedOutCount !== undefined ? { opted_out_count: optedOutCount } : {}),
     };
   } catch {
     return {

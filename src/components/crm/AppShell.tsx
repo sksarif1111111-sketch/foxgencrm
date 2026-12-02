@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Link2,
   LogOut,
+  Megaphone,
   Menu,
   Package,
   PanelLeftClose,
@@ -45,6 +46,7 @@ const NAV = [
     items: [
       { to: "/foxgen-orders", label: "Store Orders", icon: ShoppingBag },
       { to: "/foxgen-customers", label: "Store Members", icon: Users },
+      { to: "/announcements", label: "Announcements", icon: Megaphone },
       { to: "/store", label: "Store Connection", icon: Link2 },
     ],
   },

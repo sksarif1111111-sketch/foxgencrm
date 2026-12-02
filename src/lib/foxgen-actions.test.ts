@@ -424,4 +424,35 @@ describe("Foxy AI Hub Store action boundary", () => {
     await callFoxgenAction({ action: "approve", order_id: "FG-001234", request_id: requestId });
     expect(fetcher.mock.calls[0]?.[0]).toBe("https://foxyaihub.com/api/public/shop/v1/actions");
   });
+  it("forwards one idempotent announcement and returns only bounded aggregate counts", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      Response.json({
+        ok: true,
+        eligible_count: 260,
+        sent_count: 245,
+        blocked_count: 12,
+        failed_count: 3,
+        recipients: ["must-not-return"],
+      }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    expect(
+      await callFoxgenAction({
+        action: "broadcast_announcement",
+        message: "Scheduled maintenance at midnight",
+        request_id: requestId,
+      }),
+    ).toEqual({
+      ok: true,
+      eligible_count: 260,
+      sent_count: 245,
+      blocked_count: 12,
+      failed_count: 3,
+    });
+    expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
+      action: "broadcast_announcement",
+      message: "Scheduled maintenance at midnight",
+    });
+    expect(fetcher.mock.calls[0]?.[1].headers["Idempotency-Key"]).toBe(requestId);
+  });
 });

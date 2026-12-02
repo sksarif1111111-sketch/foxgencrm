@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowUpRight,
   Banknote,
@@ -26,6 +27,7 @@ import { FoxgenStatus, FoxgenSource } from "./FoxgenStatus";
 import { foxgenDate } from "./FoxgenCustomersShared";
 import { FoxgenQuickDelivery } from "./FoxgenQuickDelivery";
 import { DeliveryEmail } from "./DeliveryEmail";
+import { getAnnouncements } from "@/lib/announcements.functions";
 
 type TodayList = "review" | "delivered" | "revenue" | "customers";
 const titles = {
@@ -38,6 +40,13 @@ const titles = {
 export function FoxgenToday() {
   const orders = useSuspenseQuery(foxgenWorkspaceOptions);
   const members = useSuspenseQuery(foxgenTodayMembersOptions);
+  const loadAnnouncements = useServerFn(getAnnouncements);
+  const announcements = useQuery({
+    queryKey: ["announcements", "history"],
+    queryFn: () => loadAnnouncements(),
+    staleTime: 60000,
+  });
+  const latestAnnouncement = announcements.data?.rows.find((row) => row.status === "sent");
   const [now, setNow] = useState(() => Date.now());
   const [list, setList] = useState<TodayList>("review");
   const [search, setSearch] = useState("");
@@ -245,9 +254,28 @@ export function FoxgenToday() {
           <Megaphone className="size-4 text-primary" />
           Broadcast stats
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Store broadcast stats are not available yet.
-        </p>
+        {latestAnnouncement ? (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Last broadcast: {latestAnnouncement.sent_count} sent ·{" "}
+              {latestAnnouncement.blocked_count} blocked · {latestAnnouncement.failed_count} failed
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {foxgenDate(latestAnnouncement.sent_at)}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {announcements.error
+              ? "Broadcast stats are unavailable."
+              : "No announcements sent yet."}
+          </p>
+        )}
+        <Button asChild variant="link" className="mt-2 h-auto px-0">
+          <Link to="/announcements">
+            Open Announcements <ArrowUpRight />
+          </Link>
+        </Button>
       </div>
       <FoxgenQuickDelivery id={quickId} onClose={() => setQuickId(null)} />
     </section>

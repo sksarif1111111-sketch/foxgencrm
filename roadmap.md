@@ -1,9 +1,10 @@
 # Telegram announcements
 
-- [ ] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.
-- [ ] Add durable announcement history and an atomic rolling 24-hour send limit using the existing settings table.
-- [ ] Send through a Store-owned, idempotent broadcast action that selects eligible Telegram profiles and returns audience/result counts; never expose the bot token to the CRM browser.
-- [ ] Test authorization, limits, payload/idempotency, result summaries and phone layout; no live broadcast without explicit approval.
+- [x] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.
+- [x] Add durable announcement history and an atomic rolling 24-hour send limit using the existing settings table.
+- [x] Call a Store-owned, idempotent broadcast action with dry-run audience counts and bounded aggregate results; never expose the bot token or audience rows to the CRM browser.
+- [x] Test authorization, limits, payload/idempotency, result summaries and phone confirmation/cancel; all 158 tests passed and no live broadcast was sent.
+- [ ] Enable real broadcasts (blocked: the Store returned HTTP 400 because broadcast_announcement is not implemented there; apply .lovable/reviews/telegram-announcements.md in the Store project, then obtain explicit approval for a real broadcast).
 
 # Telegram delivery repair
 

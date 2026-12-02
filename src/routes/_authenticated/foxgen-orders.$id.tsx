@@ -143,7 +143,7 @@ function FoxgenDetail() {
     () => pendingSync?.data ?? orderData(source?.data ?? null),
     [pendingSync, source?.data],
   );
-  const orderJson = useMemo(() => JSON.parse(JSON.stringify(d)) as Json, [d]);
+  const orderJson = useMemo(() => JSON.parse(JSON.stringify(d)) as NonNullable<Json>, [d]);
   if (!source)
     return (
       <div className="space-y-4">
