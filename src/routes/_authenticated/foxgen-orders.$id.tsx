@@ -108,7 +108,7 @@ function FoxgenDetailError() {
 const successMessages: Record<FoxgenAction["action"], string> = {
   approve: "Payment approved",
   approve_and_deliver: "Order approved and delivered",
-  reject: "Order rejected and customer notified",
+  reject: "Store confirmed order rejection",
   add_fulfillment: "Delivery material saved",
   deliver_email: "Delivered to the customer by email",
   deliver_telegram: "Delivered to the customer via Telegram",
@@ -353,6 +353,20 @@ function FoxgenDetail() {
           </Label>
         </div>
       )}
+      <div className="mb-4 flex justify-end">
+        {allowedAction("reject", o) && (
+          <>
+            <Button
+              variant="outline"
+              disabled={!!busy || !can("reject")}
+              onClick={() => open("reject")}
+            >
+              <X />
+              Reject
+            </Button>
+          </>
+        )}
+      </div>
       <FoxgenDeliveryForm
         key={`delivery:${id}`}
         order={o}
@@ -367,18 +381,6 @@ function FoxgenDetail() {
         }}
       />
       <div className="mb-6 flex flex-wrap gap-3">
-        {["under_review", "payment_submitted"].includes(o.status) && (
-          <>
-            <Button
-              variant="outline"
-              disabled={!!busy || !can("reject")}
-              onClick={() => open("reject")}
-            >
-              <X />
-              Reject
-            </Button>
-          </>
-        )}
         {showDelivery && (
           <Button
             variant="outline"

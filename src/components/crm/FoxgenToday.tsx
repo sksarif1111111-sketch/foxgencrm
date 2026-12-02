@@ -26,6 +26,7 @@ import { ApprovalCountdown } from "./ApprovalCountdown";
 import { FoxgenStatus, FoxgenSource } from "./FoxgenStatus";
 import { foxgenDate } from "./FoxgenCustomersShared";
 import { FoxgenQuickDelivery } from "./FoxgenQuickDelivery";
+import { FoxgenRejectOrder } from "./FoxgenRejectOrder";
 import { DeliveryEmail } from "./DeliveryEmail";
 import { getAnnouncements } from "@/lib/announcements.functions";
 
@@ -296,6 +297,8 @@ function TodayOrder({
   onDeliver: () => void;
 }) {
   const d = marketplaceData(order.data);
+  const [rejectedVersion, setRejectedVersion] = useState<string | null>(null);
+  const pendingRejection = rejectedVersion === order.source_updated_at;
   const customerId =
     typeof d["customer_external_id"] === "string" ? d["customer_external_id"] : null;
   const id = String(d["order_number"] ?? order.external_id);
@@ -368,12 +371,29 @@ function TodayOrder({
             : null,
         )}
       </p>
-      {allowedAction("approve_and_deliver", order) && (
-        <Button variant="success" className="mt-4 h-11 w-full" onClick={onDeliver}>
-          <Check />
-          Approve & Deliver
-        </Button>
+      {pendingRejection && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          Store confirmed rejection. Waiting for sync.
+        </p>
       )}
+      <div className="mt-4 flex flex-wrap gap-2 [&>button]:flex-1">
+        {allowedAction("approve_and_deliver", order) && (
+          <Button
+            variant="success"
+            className="h-11"
+            disabled={pendingRejection}
+            onClick={onDeliver}
+          >
+            <Check />
+            Approve & Deliver
+          </Button>
+        )}
+        <FoxgenRejectOrder
+          order={order}
+          disabled={pendingRejection}
+          onRejected={() => setRejectedVersion(order.source_updated_at)}
+        />
+      </div>
     </article>
   );
 }

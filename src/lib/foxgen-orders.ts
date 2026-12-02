@@ -232,8 +232,14 @@ export function allowedAction(action: FoxgenAction["action"], order: FoxgenOrder
       "payment_confirmed",
       "awaiting_fulfillment",
     ].includes(status);
-  if (action === "approve" || action === "reject")
-    return ["under_review", "payment_submitted"].includes(status);
+  if (action === "reject")
+    return (
+      ["under_review", "payment_submitted"].includes(status) ||
+      (status === "awaiting_email" &&
+        timestamp(d["confirmed_at"]) === null &&
+        d["stock_consumed"] !== true)
+    );
+  if (action === "approve") return ["under_review", "payment_submitted"].includes(status);
   if (action === "request_info")
     return !["delivered", "rejected", "cancelled", "expired", "refunded"].includes(status);
   const approved =

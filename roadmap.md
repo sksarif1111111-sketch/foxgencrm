@@ -1,3 +1,9 @@
+# Order rejection
+
+- [x] Add reason and confirmation rejection on Today cards and quick sheets; fix review-state visibility on order details.
+- [x] Test safeguards and phone owner confirmation/cancel without rejecting a customer order; 163 tests passed and no real rejection sent.
+- [ ] Verify Store reason notifications (blocked: Store project unavailable here and no authorized test rejection).
+
 # Telegram announcements
 
 - [x] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.

@@ -121,6 +121,21 @@ describe("FoxGen delivery rules", () => {
       allowedAction("add_fulfillment", row("delivered", { confirmed_at: "2026-11-11T00:00:00Z" })),
     ).toBe(false);
   });
+  it("allows rejection for awaiting-email review orders without requiring customer email", () => {
+    expect(allowedAction("reject", row("awaiting_email", { channel: "telegram" }))).toBe(true);
+    expect(
+      allowedAction("reject", row("awaiting_email", { confirmed_at: "2026-11-11T00:00:00Z" })),
+    ).toBe(false);
+    expect(allowedAction("reject", row("awaiting_email", { stock_consumed: true }))).toBe(false);
+    for (const status of [
+      "delivered",
+      "rejected",
+      "cancelled",
+      "payment_confirmed",
+      "awaiting_fulfillment",
+    ])
+      expect(allowedAction("reject", row(status, {}))).toBe(false);
+  });
   it("delivery requires material and the relevant destination", () => {
     const d = {
       confirmed_at: "2026-11-11T00:00:00Z",

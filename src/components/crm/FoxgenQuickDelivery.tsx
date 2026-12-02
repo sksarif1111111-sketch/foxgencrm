@@ -17,6 +17,7 @@ import { needsReview } from "@/lib/foxgen-workspace";
 import { FoxgenPaymentEvidence } from "./FoxgenPaymentEvidence";
 import { FoxgenDeliveryForm } from "./FoxgenDeliveryForm";
 import { ApprovalCountdown } from "./ApprovalCountdown";
+import { FoxgenRejectOrder } from "./FoxgenRejectOrder";
 
 export function FoxgenQuickDelivery({ id, onClose }: { id: string | null; onClose: () => void }) {
   return (
@@ -43,6 +44,7 @@ export function FoxgenQuickDelivery({ id, onClose }: { id: string | null; onClos
 function QuickDeliveryBody({ id }: { id: string }) {
   const q = useQuery(foxgenDetailOptions(id));
   const [verified, setVerified] = useState(false);
+  const [rejectedVersion, setRejectedVersion] = useState<string | null>(null);
   if (q.isPending)
     return (
       <p role="status" className="py-8 text-center text-muted-foreground">
@@ -61,6 +63,7 @@ function QuickDeliveryBody({ id }: { id: string }) {
   const order = q.data;
   if (!order) return <p>This Store order is unavailable.</p>;
   const d = marketplaceData(order.data);
+  const pendingRejection = rejectedVersion === order.source_updated_at;
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -83,13 +86,30 @@ function QuickDeliveryBody({ id }: { id: string }) {
           </Label>
         </div>
       )}
-      <FoxgenDeliveryForm
-        order={order}
-        verified={verified || !needsReview(order)}
-        onDelivered={() => {
-          setVerified(false);
-        }}
-      />
+      {pendingRejection ? (
+        <p role="status" className="py-4 text-sm text-muted-foreground">
+          Store confirmed rejection. Waiting for sync.
+        </p>
+      ) : (
+        <>
+          <div className="mb-4 flex justify-end">
+            <FoxgenRejectOrder
+              order={order}
+              onRejected={() => {
+                setRejectedVersion(order.source_updated_at);
+                setVerified(false);
+              }}
+            />
+          </div>
+          <FoxgenDeliveryForm
+            order={order}
+            verified={verified || !needsReview(order)}
+            onDelivered={() => {
+              setVerified(false);
+            }}
+          />
+        </>
+      )}
     </>
   );
 }

@@ -1,0 +1,2 @@
+# Shared Store actions
+- Today and quick-delivery rejection share a reason/confirmation control, reuse failed request IDs, and keep acknowledgements temporary until a newer Store version arrives. Why: prevent duplicate notifications or stale delivery after rejection.
