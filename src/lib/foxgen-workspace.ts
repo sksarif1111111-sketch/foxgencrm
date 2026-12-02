@@ -3,7 +3,14 @@ import { deliveryClock, clockRunning, timestamp } from "./foxgen-orders";
 import { canonicalStatus, marketplaceData } from "./foxgen-marketplace";
 
 export function needsReview(order: FoxgenOrder) {
-  return ["payment_submitted", "under_review"].includes(canonicalStatus(order.status));
+  const status = canonicalStatus(order.status);
+  if (["payment_submitted", "under_review"].includes(status)) return true;
+  const data = marketplaceData(order.data);
+  return (
+    status === "awaiting_email" &&
+    timestamp(data["confirmed_at"]) === null &&
+    data["stock_consumed"] !== true
+  );
 }
 export function approvalClock(order: FoxgenOrder, now: number) {
   if (!needsReview(order)) return null;
@@ -28,8 +35,11 @@ export function reviewTime(order: FoxgenOrder) {
   );
 }
 export function needsDelivery(order: FoxgenOrder) {
-  return ["payment_confirmed", "awaiting_fulfillment", "awaiting_email", "delayed"].includes(
-    canonicalStatus(order.status),
+  return (
+    !needsReview(order) &&
+    ["payment_confirmed", "awaiting_fulfillment", "awaiting_email", "delayed"].includes(
+      canonicalStatus(order.status),
+    )
   );
 }
 export function orderDeadline(order: FoxgenOrder) {

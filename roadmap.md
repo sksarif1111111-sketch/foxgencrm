@@ -1,7 +1,7 @@
 # Telegram delivery repair
 
-- [ ] Repair CRM delivery error handling and retry behavior; verify payment review on phone and order detail.
-- [ ] Document the exact Store changes for Telegram email requirements, existing blocked orders and safe delivery retries.
+- [x] Repair CRM delivery error handling, stable failed-delivery retries and payment review classification; owner FG-001069 verified at 390px through confirmation/cancel without delivery.
+- [x] Document exact Store changes for Telegram email requirements, existing blocked orders, wallet checkout and safe delivery retries in .lovable/reviews/telegram-delivery-repair.md.
 - [ ] Apply and verify Store changes (blocked: the referenced Store checkout is read-only; changes must run in its own chat).
 - [ ] Verify real Telegram delivery (blocked: Store repair and an authorized test order are required).
 

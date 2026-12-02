@@ -132,23 +132,34 @@ export function FoxgenDeliveryForm({
         const failedOutcomes = result.delivery ?? result.channels ?? {};
         if (result.code === "NOT_DELIVERED" || result.code === "DELIVERY_FAILED") {
           setFailedWarning({
-            message: "Nothing was sent to the customer. The order remains in Waiting for approval.",
+            message:
+              "Delivery was not confirmed. Check the channel results; the Store controls the order's current status.",
             outcomes: failedOutcomes,
           });
-          setRequestId(null);
+          setError(result.error);
+          await qc.invalidateQueries({ queryKey: ["foxgen"] });
           toast.error(result.error);
           return;
         }
         setError(result.error);
+        if (result.code === "ORDER_STATE_CONFLICT") {
+          // Definitive conflicts are replayed by the Store: retrying the same ID cannot repair them.
+          setRequestId(null);
+          await qc.invalidateQueries({ queryKey: ["foxgen"] });
+        }
         return;
       }
       const outcomes = result.delivery ?? result.channels ?? {};
       const entries = Object.entries(outcomes);
-      const succeeded = entries.filter(([, state]) => isChannelSent(state));
+      const succeeded = entries.filter(
+        ([channel, state]) =>
+          (channel === "telegram" || channel === "email") && isChannelSent(state),
+      );
       const failed = entries.filter(([, state]) => !isChannelSent(state));
       if (entries.length > 0 && succeeded.length === 0) {
         setFailedWarning({
-          message: "Nothing was sent to the customer. The order remains in Waiting for approval.",
+          message:
+            "No delivery channel confirmed sending. Refresh to check the Store's current order status.",
           outcomes,
         });
         setRequestId(null);
@@ -316,8 +327,8 @@ export function FoxgenDeliveryForm({
           <DialogHeader>
             <DialogTitle>Confirm approval and delivery</DialogTitle>
             <DialogDescription>
-              This will approve the payment, mark the order as delivered, and send your entered
-              delivery details to the customer.
+              This will approve the payment and send your entered delivery details to the customer.
+              Delivery is complete only when the Store confirms a delivery channel succeeded.
             </DialogDescription>
           </DialogHeader>
           <dl className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
@@ -348,6 +359,15 @@ export function FoxgenDeliveryForm({
               {error}
             </p>
           )}
+          {failedWarning &&
+            Object.entries(failedWarning.outcomes).map(([channel, status]) => (
+              <Badge
+                key={`failed:${channel}`}
+                variant={isChannelSent(status) ? "success" : "danger"}
+              >
+                {formatChannelStatus(channel, status)}
+              </Badge>
+            ))}
           <div className="flex justify-end gap-2">
             <Button
               variant="outline"

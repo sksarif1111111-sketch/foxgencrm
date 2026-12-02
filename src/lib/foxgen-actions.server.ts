@@ -127,10 +127,15 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
     return { ok: false, code, error: "Still processing, wait a moment" };
   }
   if (code === "ORDER_STATE_CONFLICT") {
+    const emailBlocked = rawMessage && /\bawaiting_email\b/i.test(rawMessage);
     return {
       ok: false,
       code,
-      error: "The store order has changed. Refresh it before trying again.",
+      error: emailBlocked
+        ? "The Store is blocking this order while waiting for a buyer email. Telegram delivery should go to the order's chat; the Store's email requirement must be corrected."
+        : rawMessage && /\b(already delivered|is delivered)\b/i.test(rawMessage)
+          ? "The Store says this order is already delivered. Refresh to see its latest delivery status."
+          : "The store order has changed. Refresh it before trying again.",
     };
   }
   if (status >= 400 && status < 500) {
@@ -220,12 +225,7 @@ export async function callFoxgenAction(
       // Never log provider bodies: delivery content and credentials can appear in them.
       console.error("Foxy AI Hub action failed", response.status);
       let errorBody: unknown = null;
-      if (
-        response.status >= 400 &&
-        response.status < 500 &&
-        response.status !== 401 &&
-        response.status !== 403
-      ) {
+      if (response.status >= 400 && response.status !== 401 && response.status !== 403) {
         try {
           errorBody = await response.json();
         } catch {

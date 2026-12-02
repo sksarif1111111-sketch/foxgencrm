@@ -65,6 +65,7 @@ import { ApprovalCountdown } from "@/components/crm/ApprovalCountdown";
 import { FoxgenDeliveryForm } from "@/components/crm/FoxgenDeliveryForm";
 import { FoxgenCustomerActions } from "@/components/crm/FoxgenCustomerActions";
 import { DeliveryEmail, EmailDeliveryButton } from "@/components/crm/DeliveryEmail";
+import { needsReview } from "@/lib/foxgen-workspace";
 
 export const Route = createFileRoute("/_authenticated/foxgen-orders/$id")({
   loader: ({ context, params }) =>
@@ -339,7 +340,7 @@ function FoxgenDetail() {
         </p>
       )}
       <FoxgenPaymentEvidence key={`evidence:${o.external_id}`} order={o} />
-      {["under_review", "payment_submitted"].includes(o.status) && (
+      {needsReview(o) && (
         <div className="mb-6 flex items-start gap-3 border-l-2 border-warning py-2 pl-4">
           <Checkbox
             id="payment-verified"
@@ -355,7 +356,7 @@ function FoxgenDetail() {
       <FoxgenDeliveryForm
         key={`delivery:${id}`}
         order={o}
-        verified={verified || !["under_review", "payment_submitted"].includes(o.status)}
+        verified={verified || !needsReview(o)}
         onDelivered={() => {
           setOverlay({
             version: source.source_updated_at,

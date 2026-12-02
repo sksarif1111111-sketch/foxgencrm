@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalClock, workspaceOrders } from "./foxgen-workspace";
+import { approvalClock, needsReview, workspaceOrders } from "./foxgen-workspace";
 import { allowedAction, type FoxgenOrder } from "./foxgen-orders";
 const row = (id: string, status: string, data: FoxgenOrder["data"] = {}): FoxgenOrder => ({
   external_id: id,
@@ -14,6 +14,24 @@ const row = (id: string, status: string, data: FoxgenOrder["data"] = {}): Foxgen
   source_updated_at: "2026-11-11T12:00:00Z",
 });
 describe("order-first workspace", () => {
+  it("keeps unconfirmed email-blocked Telegram orders in review until the owner checks payment", () => {
+    const order = row("FG-001069", "awaiting_email", {
+      channel: "telegram",
+      has_payment_proof: true,
+      proof_submitted_at: "2026-12-02T10:00:00Z",
+    });
+    expect(needsReview(order)).toBe(true);
+    const queue = workspaceOrders([order], Date.parse("2026-12-02T10:31:00Z"));
+    expect(queue.review.map((o) => o.external_id)).toEqual(["FG-001069"]);
+    expect(queue.delivery).toEqual([]);
+    expect(approvalClock(order, Date.parse("2026-12-02T10:31:00Z"))?.overdue).toBe(true);
+  });
+  it("keeps actually confirmed email-blocked orders in delivery rather than payment review", () => {
+    const order = row("paid", "awaiting_email", { confirmed_at: "2026-12-02T10:00:00Z" });
+    expect(needsReview(order)).toBe(false);
+    expect(workspaceOrders([order], 0).delivery.map((o) => o.external_id)).toEqual(["paid"]);
+    expect(needsReview(row("stock", "awaiting_email", { stock_consumed: true }))).toBe(false);
+  });
   it("sorts approval by oldest proof submission, not latest sync", () => {
     const old = {
       ...row("old", "under_review", { proof_submitted_at: "2026-11-25T10:00:00Z" }),

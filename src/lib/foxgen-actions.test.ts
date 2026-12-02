@@ -241,7 +241,8 @@ describe("Foxy AI Hub Store action boundary", () => {
     ).toMatchObject({
       ok: false,
       code: "ORDER_STATE_CONFLICT",
-      error: "The store order has changed. Refresh it before trying again.",
+      error:
+        "The Store says this order is already delivered. Refresh to see its latest delivery status.",
     });
 
     vi.stubGlobal(
@@ -293,6 +294,57 @@ describe("Foxy AI Hub Store action boundary", () => {
       request_id: requestId,
     });
     expect(result.ok).toBe(false);
+  });
+  it("identifies the Store email gate without asking the Telegram buyer to add an email", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            ok: false,
+            error: "ORDER_STATE_CONFLICT",
+            message: "Order is awaiting_email.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const result = await callFoxgenAction({
+      action: "approve",
+      order_id: "FG-001069",
+      request_id: requestId,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "ORDER_STATE_CONFLICT",
+      error: expect.stringContaining("Store's email requirement must be corrected"),
+    });
+  });
+  it("preserves per-channel failures from a Store server error without repeating delivery", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      Response.json(
+        {
+          ok: false,
+          error: "DELIVERY_FAILED",
+          delivery: { telegram: "bot_blocked" },
+          password: "private-secret",
+        },
+        { status: 502 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const result = await callFoxgenAction({
+      action: "deliver_telegram",
+      order_id: "FG-001069",
+      request_id: requestId,
+    });
+    expect(result).toEqual({
+      ok: false,
+      code: "DELIVERY_FAILED",
+      delivery: { telegram: "bot_blocked" },
+      error: "Delivery failed (Telegram: bot blocked)",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("never follows a redirect with the Store action key", async () => {
     const fetcher = vi

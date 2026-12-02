@@ -173,7 +173,7 @@ describe("Store form action safeguards", () => {
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.getByText("Telegram: sent")).toBeTruthy();
   });
-  it("shows per-channel results and keeps the order in Waiting for approval when nothing was sent", async () => {
+  it("preserves the same delivery request and credentials after a channel failure", async () => {
     mocks.operate.mockResolvedValue({
       ok: false,
       code: "NOT_DELIVERED",
@@ -187,11 +187,34 @@ describe("Store form action safeguards", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Waiting for approval");
-    expect(screen.getByText("Telegram: bot blocked")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry same request" }));
+    await waitFor(() => expect(mocks.operate).toHaveBeenCalledTimes(2));
+    expect(mocks.operate.mock.calls[1]?.[0].data.request_id).toBe(
+      mocks.operate.mock.calls[0]?.[0].data.request_id,
+    );
     expect(delivered).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Password")).toHaveValue("temporary-test-password");
+  });
+  it("refreshes a definitive state conflict while retaining credentials, then creates a new reviewed request", async () => {
+    mocks.operate.mockResolvedValue({
+      ok: false,
+      code: "ORDER_STATE_CONFLICT",
+      error: "Order is awaiting_email",
+    });
+    render(<FoxgenDeliveryForm order={order} verified onDelivered={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["foxgen"] }));
+    expect(screen.getByLabelText("Password")).toHaveValue("temporary-test-password");
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(mocks.operate).toHaveBeenCalledTimes(2));
+    expect(mocks.operate.mock.calls[1]?.[0].data.request_id).not.toBe(
+      mocks.operate.mock.calls[0]?.[0].data.request_id,
+    );
   });
   it("blocks delivery until the owner verifies payment", () => {
     render(<FoxgenDeliveryForm order={order} verified={false} onDelivered={vi.fn()} />);
@@ -200,6 +223,22 @@ describe("Store form action safeguards", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
     expect(mocks.operate).not.toHaveBeenCalled();
+  });
+  it("does not mark Telegram delivery complete from a Store account receipt alone", async () => {
+    mocks.operate.mockResolvedValue({
+      ok: true,
+      delivery: { telegram: "bot_blocked", account: "visible_in_my_orders" },
+    });
+    const delivered = vi.fn();
+    render(<FoxgenDeliveryForm order={order} verified onDelivered={delivered} />);
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(mocks.operate).toHaveBeenCalledTimes(1));
+    expect(delivered).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Password")).toHaveValue("temporary-test-password");
   });
   it("reuses the exact request after an ambiguous error instead of creating another delivery", async () => {
     mocks.operate
