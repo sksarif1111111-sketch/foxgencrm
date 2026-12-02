@@ -1,3 +1,10 @@
+# Telegram announcements
+
+- [ ] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.
+- [ ] Add durable announcement history and an atomic rolling 24-hour send limit using the existing settings table.
+- [ ] Send through a Store-owned, idempotent broadcast action that selects eligible Telegram profiles and returns audience/result counts; never expose the bot token to the CRM browser.
+- [ ] Test authorization, limits, payload/idempotency, result summaries and phone layout; no live broadcast without explicit approval.
+
 # Telegram delivery repair
 
 - [x] Repair CRM delivery error handling, stable failed-delivery retries and payment review classification; owner FG-001069 verified at 390px through confirmation/cancel without delivery.
