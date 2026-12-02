@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, Smartphone } from "lucide-react";
+import { Download, Monitor, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +19,7 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
   const [ios, setIos] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -31,6 +32,7 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
     );
+    setDesktop(!window.matchMedia("(pointer: coarse)").matches);
     const capture = (event: Event) => {
       event.preventDefault();
       setPrompt(event as InstallPrompt);
@@ -80,27 +82,45 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
           title="Install Foxy AI Hub"
           aria-label="Install Foxy AI Hub"
         >
-          <Smartphone />
-          {!compact && "Install Foxy AI Hub"}
+          {desktop ? <Monitor /> : <Smartphone />}
+          {!compact && (desktop ? "Download desktop app" : "Install Foxy AI Hub")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Foxy AI Hub to your phone</DialogTitle>
+          <DialogTitle>
+            {desktop ? "Install Foxy AI Hub on your computer" : "Add Foxy AI Hub to your phone"}
+          </DialogTitle>
           <DialogDescription>
-            Open https://foxgencrm.lovable.app in {ios ? "Safari" : "Chrome"} on your phone.
+            {desktop
+              ? "Open https://foxgencrm.lovable.app in Chrome or Microsoft Edge on Windows or Mac."
+              : `Open https://foxgencrm.lovable.app in ${ios ? "Safari" : "Chrome"} on your phone.`}
           </DialogDescription>
         </DialogHeader>
-        <ol className="list-decimal space-y-3 pl-5 text-sm">
-          <li>{ios ? "Tap Share in Safari." : "Open the browser’s ⋮ menu."}</li>
-          <li>
-            Choose <strong>Add to Home Screen</strong>
-            {!ios && " or Install app"}.
-          </li>
-          <li>
-            Confirm <strong>Foxy AI Hub</strong>, then open its icon and sign in.
-          </li>
-        </ol>
+        {desktop ? (
+          <ol className="list-decimal space-y-3 pl-5 text-sm">
+            <li>
+              Click the <strong>install icon</strong> at the right end of the address bar, or open
+              the browser’s ⋮ menu.
+            </li>
+            <li>
+              Choose <strong>Install Foxy AI Hub</strong> (Edge: Apps → Install this site as an
+              app).
+            </li>
+            <li>It opens in its own window and gets a desktop / Start menu / Dock icon.</li>
+          </ol>
+        ) : (
+          <ol className="list-decimal space-y-3 pl-5 text-sm">
+            <li>{ios ? "Tap Share in Safari." : "Open the browser’s ⋮ menu."}</li>
+            <li>
+              Choose <strong>Add to Home Screen</strong>
+              {!ios && " or Install app"}.
+            </li>
+            <li>
+              Confirm <strong>Foxy AI Hub</strong>, then open its icon and sign in.
+            </li>
+          </ol>
+        )}
         <p className="text-sm text-muted-foreground">
           An internet connection is required to review payments and deliver orders.
         </p>
@@ -112,7 +132,7 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
         {prompt && (
           <Button onClick={install} disabled={busy}>
             <Download />
-            {busy ? "Opening…" : "Install app"}
+            {busy ? "Opening…" : desktop ? "Download desktop app" : "Install app"}
           </Button>
         )}
       </DialogContent>
