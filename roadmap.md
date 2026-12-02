@@ -1,3 +1,10 @@
+# Telegram delivery repair
+
+- [ ] Repair CRM delivery error handling and retry behavior; verify payment review on phone and order detail.
+- [ ] Document the exact Store changes for Telegram email requirements, existing blocked orders and safe delivery retries.
+- [ ] Apply and verify Store changes (blocked: the referenced Store checkout is read-only; changes must run in its own chat).
+- [ ] Verify real Telegram delivery (blocked: Store repair and an authorized test order are required).
+
 # Foxy AI Hub phone app
 
 - [x] Update visible branding and home-screen app metadata to Foxy AI Hub; retain the existing fox app icons and installation start URL.
