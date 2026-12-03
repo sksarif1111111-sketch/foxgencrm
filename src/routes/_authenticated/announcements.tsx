@@ -93,10 +93,10 @@ function AnnouncementsPage() {
         return;
       }
       toast.success(
-        "queued" in result && result.queued
+        "delivering" in result && result.delivering
           ? "quietHours" in result && result.quietHours
-            ? `Announcement queued for ${result.eligibleCount} users (will deliver after quiet hours)`
-            : `Announcement queued for ${result.eligibleCount} bot users`
+            ? `Announcement sent to Store for ${result.eligibleCount} users (Store quiet hours is still active)`
+            : `Sending directly to ${result.eligibleCount} bot users — delivery takes a few minutes`
           : `Sent to ${result.sentCount} users, ${result.blockedCount} blocked, ${result.failedCount} failed`,
       );
       setMessage("");
@@ -132,7 +132,9 @@ function AnnouncementsPage() {
             </span>
             <div>
               <h2 className="font-extrabold">New announcement</h2>
-              <p className="text-sm text-muted-foreground">No CRM waiting period.</p>
+              <p className="text-sm text-muted-foreground">
+                Global 24/7 — sends immediately with no waiting period.
+              </p>
             </div>
           </div>
           <div className="space-y-2">
@@ -266,7 +268,7 @@ function AnnouncementsPage() {
         ) : (
           <div className="space-y-3">
             {history.data.rows.map((row) => {
-              const isQueued =
+              const isDelivering =
                 row.status === "sent" &&
                 row.eligible_count > 0 &&
                 row.sent_count === 0 &&
@@ -292,16 +294,16 @@ function AnnouncementsPage() {
                             : "warning"
                       }
                     >
-                      {isQueued ? "queued" : row.status}
+                      {isDelivering ? "sending" : row.status}
                     </Badge>
                   </div>
-                  {isQueued ? (
+                  {isDelivering ? (
                     <p className="mt-3 rounded-md bg-secondary p-2.5 text-sm text-muted-foreground">
-                      Queued for{" "}
+                      Sending directly to{" "}
                       <span className="figure font-extrabold text-foreground">
                         {row.eligible_count}
                       </span>{" "}
-                      eligible users — Store delivers in the background.
+                      bot users — delivery completes in a few minutes.
                     </p>
                   ) : (
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">

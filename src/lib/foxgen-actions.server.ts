@@ -21,7 +21,7 @@ export type ActionResult =
       blocked_count?: number;
       failed_count?: number;
       opted_out_count?: number;
-      status?: "queued" | "sent";
+      status?: "sending" | "queued" | "sent";
       broadcasts_enabled?: boolean;
       quiet_hours?: boolean;
     }
@@ -305,8 +305,17 @@ export async function callFoxgenAction(
       extractCount(body, "opted_out_count") ??
       (audience ? extractCount(audience, "opted_out") : undefined);
     const broadcastStatus =
-      "status" in body && (body.status === "queued" || body.status === "sent")
-        ? body.status
+      "status" in body && typeof body.status === "string"
+        ? body.status === "sent"
+          ? ("sent" as const)
+          : body.status === "queued"
+            ? ("queued" as const)
+            : body.status === "sending" ||
+                body.status === "started" ||
+                body.status === "processing" ||
+                body.status === "in_progress"
+              ? ("sending" as const)
+              : undefined
         : undefined;
     const broadcastsEnabled =
       "broadcasts_enabled" in body && typeof body.broadcasts_enabled === "boolean"

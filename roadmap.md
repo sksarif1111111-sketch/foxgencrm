@@ -7,6 +7,7 @@
 # Telegram announcements
 
 - [x] Remove CRM daily/minute cooldown and cross-request waiting gates while preserving per-request duplicate protection.
+- [x] Replace CRM "queued" status display with direct global 24/7 "sending" status and support Store `status: "sending"` responses.
 - [x] Verify 28 related tests and owner phone composer/confirmation/cancel: send enabled, no countdown, no overflow or runtime errors; no broadcast sent. Store still reports quiet hours active.
 - [ ] Disable Store quiet hours and any Store cooldown; verify immediate real receipt (blocked: Store project not accessible from this workspace, no authorized live message).
 - [x] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.

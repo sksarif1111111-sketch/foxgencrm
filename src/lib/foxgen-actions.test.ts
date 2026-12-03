@@ -563,5 +563,32 @@ describe("Foxy AI Hub Store action boundary", () => {
       opted_out_count: 20,
       quiet_hours: true,
     });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          ok: true,
+          status: "sending",
+          eligible: 899,
+          audience: { total: 950, eligible: 899, opted_out: 20, blocked: 31 },
+          quiet_hours: false,
+        }),
+      ),
+    );
+    expect(
+      await callFoxgenAction({
+        action: "broadcast_announcement",
+        message: "Global immediate broadcast",
+        request_id: requestId,
+      }),
+    ).toEqual({
+      ok: true,
+      status: "sending",
+      eligible_count: 899,
+      blocked_count: 31,
+      opted_out_count: 20,
+      quiet_hours: false,
+    });
   });
 });

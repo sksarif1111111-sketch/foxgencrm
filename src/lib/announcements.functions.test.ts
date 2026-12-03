@@ -150,20 +150,19 @@ describe("owner-only Store announcements", () => {
     );
   });
 
-  it("completes and records queued Store broadcasts for background delivery", async () => {
+  it("completes and records immediate Store background delivery without quiet hours", async () => {
     mocks.action.mockResolvedValue({
       ok: true,
-      status: "queued",
+      status: "sending",
       eligible_count: 899,
       blocked_count: 31,
       opted_out_count: 20,
-      quiet_hours: true,
+      quiet_hours: false,
     });
     const context = ownerContext();
     expect(await callSend({ data: announcementInput, context })).toEqual({
       ok: true,
-      queued: true,
-      quietHours: true,
+      delivering: true,
       eligibleCount: 899,
       sentCount: 0,
       blockedCount: 0,

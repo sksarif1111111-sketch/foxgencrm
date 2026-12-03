@@ -121,7 +121,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
     if (claimBody["status"] === "sent") {
       const counts = resultCounts(claimBody);
       if (counts) {
-        const queued =
+        const delivering =
           counts.eligibleCount > 0 &&
           counts.sentCount === 0 &&
           counts.blockedCount === 0 &&
@@ -130,7 +130,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
           ok: true as const,
           ...counts,
           alreadyComplete: true,
-          ...(queued ? { queued: true as const } : {}),
+          ...(delivering ? { delivering: true as const } : {}),
         };
       }
     }
@@ -148,12 +148,15 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
       return { ...result, retryable: true };
     }
 
-    const isQueued = result.status === "queued";
-    const queuedEligible = isQueued ? countValue(result.eligible_count) : null;
+    const isDelivering = result.status === "sending" || result.status === "queued";
+    const directCounts = resultCounts(result);
+    const deliveringEligible =
+      isDelivering && !directCounts ? countValue(result.eligible_count) : null;
     const counts =
-      queuedEligible !== null
-        ? { eligibleCount: queuedEligible, sentCount: 0, blockedCount: 0, failedCount: 0 }
-        : resultCounts(result);
+      directCounts ??
+      (deliveringEligible !== null
+        ? { eligibleCount: deliveringEligible, sentCount: 0, blockedCount: 0, failedCount: 0 }
+        : null);
     if (!counts)
       return {
         ok: false as const,
@@ -182,7 +185,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
     return {
       ok: true as const,
       ...counts,
-      ...(isQueued ? { queued: true as const } : {}),
+      ...(deliveringEligible !== null ? { delivering: true as const } : {}),
       ...(result.quiet_hours ? { quietHours: true as const } : {}),
     };
   });
