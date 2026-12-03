@@ -505,4 +505,63 @@ describe("Foxy AI Hub Store action boundary", () => {
       error: "Delivery failed (Telegram: bot blocked)",
     });
   });
+
+  it("parses the live Store broadcast_announcement dry-run and queued response formats", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          ok: true,
+          dry_run: true,
+          eligible: 899,
+          audience: { total: 950, eligible: 899, opted_out: 20, blocked: 31 },
+          broadcasts_enabled: true,
+          quiet_hours: false,
+        }),
+      ),
+    );
+    expect(
+      await callFoxgenAction({
+        action: "broadcast_announcement",
+        message: "Audience availability check",
+        dry_run: true,
+        request_id: requestId,
+      }),
+    ).toEqual({
+      ok: true,
+      eligible_count: 899,
+      blocked_count: 31,
+      opted_out_count: 20,
+      broadcasts_enabled: true,
+      quiet_hours: false,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          ok: true,
+          status: "queued",
+          campaign_id: "camp-1",
+          eligible: 899,
+          audience: { total: 950, eligible: 899, opted_out: 20, blocked: 31 },
+          quiet_hours: true,
+        }),
+      ),
+    );
+    expect(
+      await callFoxgenAction({
+        action: "broadcast_announcement",
+        message: "Flash sale live now",
+        request_id: requestId,
+      }),
+    ).toEqual({
+      ok: true,
+      status: "queued",
+      eligible_count: 899,
+      blocked_count: 31,
+      opted_out_count: 20,
+      quiet_hours: true,
+    });
+  });
 });

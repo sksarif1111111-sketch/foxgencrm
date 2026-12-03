@@ -132,6 +132,8 @@ describe("owner-only Store announcements", () => {
       eligible_count: 245,
       blocked_count: 12,
       opted_out_count: 4,
+      broadcasts_enabled: true,
+      quiet_hours: true,
     });
     const context = ownerContext();
     expect(await callAudience({ context })).toEqual({
@@ -139,9 +141,39 @@ describe("owner-only Store announcements", () => {
       eligibleCount: 245,
       blockedCount: 12,
       optedOutCount: 4,
+      broadcastsEnabled: true,
+      quietHours: true,
     });
     expect(mocks.action).toHaveBeenCalledWith(
       expect.objectContaining({ action: "broadcast_announcement", dry_run: true }),
     );
+  });
+
+  it("completes and records queued Store broadcasts for background delivery", async () => {
+    mocks.action.mockResolvedValue({
+      ok: true,
+      status: "queued",
+      eligible_count: 899,
+      blocked_count: 31,
+      opted_out_count: 20,
+      quiet_hours: true,
+    });
+    const context = ownerContext();
+    expect(await callSend({ data: announcementInput, context })).toEqual({
+      ok: true,
+      queued: true,
+      quietHours: true,
+      eligibleCount: 899,
+      sentCount: 0,
+      blockedCount: 0,
+      failedCount: 0,
+    });
+    expect(context.supabase.rpc).toHaveBeenCalledWith("complete_crm_announcement", {
+      _request_id: requestId,
+      _eligible_count: 899,
+      _sent_count: 0,
+      _blocked_count: 0,
+      _failed_count: 0,
+    });
   });
 });

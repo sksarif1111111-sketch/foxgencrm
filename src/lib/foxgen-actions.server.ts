@@ -21,6 +21,9 @@ export type ActionResult =
       blocked_count?: number;
       failed_count?: number;
       opted_out_count?: number;
+      status?: "queued" | "sent";
+      broadcasts_enabled?: boolean;
+      quiet_hours?: boolean;
     }
   | {
       ok: false;
@@ -285,11 +288,32 @@ export async function callFoxgenAction(
       "delivery" in body
         ? filterDeliveryOutcomes(extractOutcomes(body.delivery), options?.allowedChannels)
         : undefined;
-    const eligibleCount = extractCount(body, "eligible_count");
+    const audience =
+      "audience" in body && body.audience && typeof body.audience === "object" && !Array.isArray(body.audience)
+        ? body.audience
+        : null;
+    const eligibleCount =
+      extractCount(body, "eligible_count") ??
+      extractCount(body, "eligible") ??
+      (audience ? extractCount(audience, "eligible") : undefined);
     const sentCount = extractCount(body, "sent_count");
-    const blockedCount = extractCount(body, "blocked_count");
+    const blockedCount =
+      extractCount(body, "blocked_count") ??
+      (audience ? extractCount(audience, "blocked") : undefined);
     const failedCount = extractCount(body, "failed_count");
-    const optedOutCount = extractCount(body, "opted_out_count");
+    const optedOutCount =
+      extractCount(body, "opted_out_count") ??
+      (audience ? extractCount(audience, "opted_out") : undefined);
+    const broadcastStatus =
+      "status" in body && (body.status === "queued" || body.status === "sent")
+        ? body.status
+        : undefined;
+    const broadcastsEnabled =
+      "broadcasts_enabled" in body && typeof body.broadcasts_enabled === "boolean"
+        ? body.broadcasts_enabled
+        : undefined;
+    const quietHours =
+      "quiet_hours" in body && typeof body.quiet_hours === "boolean" ? body.quiet_hours : undefined;
     return {
       ok: true,
       ...(channels ? { channels } : {}),
@@ -304,6 +328,9 @@ export async function callFoxgenAction(
       ...(blockedCount !== undefined ? { blocked_count: blockedCount } : {}),
       ...(failedCount !== undefined ? { failed_count: failedCount } : {}),
       ...(optedOutCount !== undefined ? { opted_out_count: optedOutCount } : {}),
+      ...(broadcastStatus ? { status: broadcastStatus } : {}),
+      ...(broadcastsEnabled !== undefined ? { broadcasts_enabled: broadcastsEnabled } : {}),
+      ...(quietHours !== undefined ? { quiet_hours: quietHours } : {}),
     };
   } catch {
     return {

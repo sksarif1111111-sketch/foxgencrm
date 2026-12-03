@@ -61,6 +61,8 @@ export const getAnnouncementAudience = createServerFn({ method: "POST" })
       eligibleCount,
       blockedCount: countValue(result.blocked_count) ?? 0,
       optedOutCount: countValue(result.opted_out_count) ?? 0,
+      broadcastsEnabled: result.broadcasts_enabled ?? true,
+      quietHours: result.quiet_hours ?? false,
     };
   });
 
@@ -123,7 +125,19 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
 
     if (claimBody["status"] === "sent") {
       const counts = resultCounts(claimBody);
-      if (counts) return { ok: true as const, ...counts, alreadyComplete: true };
+      if (counts) {
+        const queued =
+          counts.eligibleCount > 0 &&
+          counts.sentCount === 0 &&
+          counts.blockedCount === 0 &&
+          counts.failedCount === 0;
+        return {
+          ok: true as const,
+          ...counts,
+          alreadyComplete: true,
+          ...(queued ? { queued: true as const } : {}),
+        };
+      }
     }
 
     const result = await callFoxgenAction({
@@ -139,7 +153,12 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
       return { ...result, retryable: true };
     }
 
-    const counts = resultCounts(result);
+    const isQueued = result.status === "queued";
+    const queuedEligible = isQueued ? countValue(result.eligible_count) : null;
+    const counts =
+      queuedEligible !== null
+        ? { eligibleCount: queuedEligible, sentCount: 0, blockedCount: 0, failedCount: 0 }
+        : resultCounts(result);
     if (!counts)
       return {
         ok: false as const,
@@ -165,5 +184,10 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
         error:
           "The Store confirmed the broadcast, but its totals could not be saved. Retry this same request from history.",
       };
-    return { ok: true as const, ...counts };
+    return {
+      ok: true as const,
+      ...counts,
+      ...(isQueued ? { queued: true as const } : {}),
+      ...(result.quiet_hours ? { quietHours: true as const } : {}),
+    };
   });

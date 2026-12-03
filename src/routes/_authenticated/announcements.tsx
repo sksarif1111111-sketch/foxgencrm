@@ -83,6 +83,7 @@ function AnnouncementsPage() {
     queryFn: () => loadHistory(),
   });
   const eligible = audience.data?.ok ? audience.data.eligibleCount : null;
+  const broadcastsPaused = audience.data?.ok && audience.data.broadcastsEnabled === false;
   const rateTarget = nextAnnouncementAt(history.data?.lastSentAt, now);
   const invalid = !message.trim() || message.trim().length > ANNOUNCEMENT_MAX_LENGTH;
 
@@ -101,7 +102,11 @@ function AnnouncementsPage() {
         return;
       }
       toast.success(
-        `Sent to ${result.sentCount} users, ${result.blockedCount} blocked, ${result.failedCount} failed`,
+        "queued" in result && result.queued
+          ? "quietHours" in result && result.quietHours
+            ? `Announcement queued for ${result.eligibleCount} users (will deliver after quiet hours)`
+            : `Announcement queued for ${result.eligibleCount} bot users`
+          : `Sent to ${result.sentCount} users, ${result.blockedCount} blocked, ${result.failedCount} failed`,
       );
       setMessage("");
       setRequestId(null);
@@ -187,6 +192,7 @@ function AnnouncementsPage() {
               busy ||
               Boolean(rateTarget) ||
               !online ||
+              Boolean(broadcastsPaused) ||
               eligible === null ||
               eligible === 0
             }
@@ -199,6 +205,11 @@ function AnnouncementsPage() {
           </Button>
           {eligible === 0 && (
             <p className="mt-3 text-sm text-muted-foreground">There are no eligible bot users.</p>
+          )}
+          {broadcastsPaused && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-destructive">
+              Broadcasts are paused in the Store Admin. Resume them before sending.
+            </p>
           )}
         </section>
 
@@ -226,6 +237,11 @@ function AnnouncementsPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {audience.data.blockedCount} blocked · {audience.data.optedOutCount} opted out
                 </p>
+                {audience.data.quietHours && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Quiet hours active — queued broadcasts deliver once quiet hours end.
+                  </p>
+                )}
               </>
             ) : (
               <p role="alert" className="mt-3 text-sm text-destructive">
@@ -265,7 +281,14 @@ function AnnouncementsPage() {
           </p>
         ) : (
           <div className="space-y-3">
-            {history.data.rows.map((row) => (
+            {history.data.rows.map((row) => {
+              const isQueued =
+                row.status === "sent" &&
+                row.eligible_count > 0 &&
+                row.sent_count === 0 &&
+                row.blocked_count === 0 &&
+                row.failed_count === 0;
+              return (
               <article key={row.id} className="rounded-lg border bg-card p-4 shadow-card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -283,23 +306,29 @@ function AnnouncementsPage() {
                           : "warning"
                     }
                   >
-                    {row.status}
+                    {isQueued ? "queued" : row.status}
                   </Badge>
                 </div>
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-                  <div className="rounded-md bg-secondary p-2">
-                    <p className="figure font-extrabold">{row.sent_count}</p>
-                    <p className="text-xs text-muted-foreground">Sent</p>
+                {isQueued ? (
+                  <p className="mt-3 rounded-md bg-secondary p-2.5 text-sm text-muted-foreground">
+                    Queued for <span className="figure font-extrabold text-foreground">{row.eligible_count}</span> eligible users — Store delivers in the background.
+                  </p>
+                ) : (
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+                    <div className="rounded-md bg-secondary p-2">
+                      <p className="figure font-extrabold">{row.sent_count}</p>
+                      <p className="text-xs text-muted-foreground">Sent</p>
+                    </div>
+                    <div className="rounded-md bg-secondary p-2">
+                      <p className="figure font-extrabold">{row.blocked_count}</p>
+                      <p className="text-xs text-muted-foreground">Blocked</p>
+                    </div>
+                    <div className="rounded-md bg-secondary p-2">
+                      <p className="figure font-extrabold">{row.failed_count}</p>
+                      <p className="text-xs text-muted-foreground">Failed</p>
+                    </div>
                   </div>
-                  <div className="rounded-md bg-secondary p-2">
-                    <p className="figure font-extrabold">{row.blocked_count}</p>
-                    <p className="text-xs text-muted-foreground">Blocked</p>
-                  </div>
-                  <div className="rounded-md bg-secondary p-2">
-                    <p className="figure font-extrabold">{row.failed_count}</p>
-                    <p className="text-xs text-muted-foreground">Failed</p>
-                  </div>
-                </div>
+                )}
                 {row.status !== "sent" && (
                   <Button
                     variant="outline"
@@ -312,7 +341,8 @@ function AnnouncementsPage() {
                   </Button>
                 )}
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
