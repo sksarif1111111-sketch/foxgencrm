@@ -5,6 +5,8 @@ import {
   ActionSchema,
   CustomerActionSchema,
   allowedAction,
+  orderData,
+  orderDeliveryChannels,
   FoxgenSearch,
   foxgenMetrics,
   visibleStoreOrder,
@@ -611,5 +613,7 @@ export const operateFoxgenOrder = createServerFn({ method: "POST" })
         ok: false as const,
         error: "This action is not available in the order's current state. Refresh the order.",
       };
-    return callFoxgenAction(data);
+    return callFoxgenAction(data, {
+      allowedChannels: orderDeliveryChannels(orderData(order.data), data.action),
+    });
   });

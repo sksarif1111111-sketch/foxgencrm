@@ -455,4 +455,54 @@ describe("Foxy AI Hub Store action boundary", () => {
     });
     expect(fetcher.mock.calls[0]?.[1].headers["Idempotency-Key"]).toBe(requestId);
   });
+  it("hides irrelevant Telegram failures for website orders and Email failures for Telegram orders", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            ok: false,
+            code: "DELIVERY_FAILED",
+            delivery: { telegram: "no telegram", email: "email provider not configured" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    expect(
+      await callFoxgenAction(
+        { action: "approve", order_id: "FG-001058", request_id: requestId },
+        { allowedChannels: ["email", "account"] },
+      ),
+    ).toMatchObject({
+      ok: false,
+      code: "DELIVERY_FAILED",
+      delivery: { email: "email provider not configured" },
+      error: "Delivery failed (Email: email provider not configured)",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            ok: false,
+            code: "DELIVERY_FAILED",
+            delivery: { telegram: "bot_blocked", email: "no_email" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    expect(
+      await callFoxgenAction(
+        { action: "approve", order_id: "FG-001069", request_id: requestId },
+        { allowedChannels: ["telegram"] },
+      ),
+    ).toMatchObject({
+      ok: false,
+      code: "DELIVERY_FAILED",
+      delivery: { telegram: "bot_blocked" },
+      error: "Delivery failed (Telegram: bot blocked)",
+    });
+  });
 });

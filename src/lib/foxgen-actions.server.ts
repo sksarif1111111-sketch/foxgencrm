@@ -1,4 +1,10 @@
-import type { CustomerAction, FoxgenAction } from "./foxgen-orders";
+import {
+  filterDeliveryOutcomes,
+  isDeliveryChannelSent,
+  type CustomerAction,
+  type DeliveryChannel,
+  type FoxgenAction,
+} from "./foxgen-orders";
 import type { AnnouncementAction } from "./announcements";
 import type { catalogueAction } from "./foxgen-catalogue";
 import { getStoreBaseUrl } from "./store-url.server";
@@ -68,13 +74,11 @@ function extractOutcomes(value: unknown): Record<string, string> | undefined {
 function formatFailedChannels(
   outcomes: Record<string, string> | undefined,
   failedList: unknown,
+  allowedChannels?: ReadonlyArray<DeliveryChannel>,
 ): string | null {
   if (outcomes) {
     const entries = Object.entries(outcomes);
-    const failed = entries.filter(
-      ([, state]) =>
-        !["sent", "delivered", "ok", "visible_in_my_orders"].includes(state.toLowerCase()),
-    );
+    const failed = entries.filter(([, state]) => !isDeliveryChannelSent(state));
     const list = failed.length ? failed : entries;
     if (list.length) {
       return list
@@ -86,15 +90,23 @@ function formatFailedChannels(
     }
   }
   if (Array.isArray(failedList)) {
+    const allowed = allowedChannels?.length ? new Set<string>(allowedChannels) : null;
     const names = failedList
-      .filter((item): item is string => typeof item === "string" && item in CHANNEL_LABELS)
+      .filter(
+        (item): item is string =>
+          typeof item === "string" && item in CHANNEL_LABELS && (!allowed || allowed.has(item)),
+      )
       .map((item) => CHANNEL_LABELS[item]);
     if (names.length) return names.join(", ");
   }
   return null;
 }
 
-function mapStoreError(status: number, body: unknown): Extract<ActionResult, { ok: false }> {
+function mapStoreError(
+  status: number,
+  body: unknown,
+  allowedChannels?: ReadonlyArray<DeliveryChannel>,
+): Extract<ActionResult, { ok: false }> {
   if (status === 401 || status === 403) {
     return {
       ok: false,
@@ -110,8 +122,12 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
   const explicitCode = safeText(record?.["code"] ?? record?.["error_code"], 80) ?? undefined;
   const code = errorAsCode ?? explicitCode;
   const rawMessage = safeText(record?.["message"]) ?? (errorAsCode ? null : rawError);
-  const channels = record ? extractOutcomes(record["channels"]) : undefined;
-  const delivery = record ? extractOutcomes(record["delivery"]) : undefined;
+  const channels = record
+    ? filterDeliveryOutcomes(extractOutcomes(record["channels"]), allowedChannels)
+    : undefined;
+  const delivery = record
+    ? filterDeliveryOutcomes(extractOutcomes(record["delivery"]), allowedChannels)
+    : undefined;
   const outcomeMap = delivery ?? channels;
 
   if (code === "UNAUTHORIZED") {
@@ -125,7 +141,7 @@ function mapStoreError(status: number, body: unknown): Extract<ActionResult, { o
     return { ok: false, code, error: "Wallet balance is too low" };
   }
   if (code === "NOT_DELIVERED" || code === "DELIVERY_FAILED") {
-    const details = formatFailedChannels(outcomeMap, record?.["failed_channels"]);
+    const details = formatFailedChannels(outcomeMap, record?.["failed_channels"], allowedChannels);
     return {
       ok: false,
       code,
@@ -195,6 +211,7 @@ export async function callFoxgenAction(
     | CustomerAction
     | AnnouncementAction
     | (ReturnType<typeof catalogueAction> & { request_id: string }),
+  options?: { allowedChannels?: ReadonlyArray<DeliveryChannel> },
 ): Promise<ActionResult> {
   const key = process.env["SHOP_CRM_ACTION_KEY"];
   if (!key)
@@ -248,7 +265,7 @@ export async function callFoxgenAction(
           errorBody = null;
         }
       }
-      return mapStoreError(response.status, errorBody);
+      return mapStoreError(response.status, errorBody, options?.allowedChannels);
     }
     const body: unknown = await response.json();
     if (
@@ -257,11 +274,17 @@ export async function callFoxgenAction(
       !("ok" in body && body.ok === true) ||
       ("error" in body && body.error)
     ) {
-      return mapStoreError(response.status, body);
+      return mapStoreError(response.status, body, options?.allowedChannels);
     }
     // Only expose bounded delivery outcomes, never provider credentials or fulfilment content.
-    const channels = "channels" in body ? extractOutcomes(body.channels) : undefined;
-    const delivery = "delivery" in body ? extractOutcomes(body.delivery) : undefined;
+    const channels =
+      "channels" in body
+        ? filterDeliveryOutcomes(extractOutcomes(body.channels), options?.allowedChannels)
+        : undefined;
+    const delivery =
+      "delivery" in body
+        ? filterDeliveryOutcomes(extractOutcomes(body.delivery), options?.allowedChannels)
+        : undefined;
     const eligibleCount = extractCount(body, "eligible_count");
     const sentCount = extractCount(body, "sent_count");
     const blockedCount = extractCount(body, "blocked_count");

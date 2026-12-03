@@ -19,8 +19,11 @@ import {
   ActionSchema,
   allowedAction,
   deliveryEmails,
+  filterDeliveryOutcomes,
   isBot,
+  isDeliveryChannelSent,
   orderData,
+  orderDeliveryChannels,
   type DeliveryFields,
   type FoxgenOrder,
 } from "@/lib/foxgen-orders";
@@ -42,12 +45,12 @@ const CHANNEL_NAMES: Record<string, string> = {
   email: "Email",
   account: "Store account",
 };
-const SENT_STATES = new Set(["sent", "delivered", "ok", "visible_in_my_orders"]);
-function isChannelSent(status: string) {
-  return SENT_STATES.has(status.toLowerCase());
-}
 function formatChannelStatus(channel: string, status: string) {
   return `${CHANNEL_NAMES[channel] ?? channel}: ${status.replaceAll("_", " ")}`;
+}
+function hasMissingEmailProvider(outcomes: Record<string, string> | null | undefined) {
+  const emailStatus = outcomes?.["email"];
+  return typeof emailStatus === "string" && /provider[\s_]+not[\s_]+configured/i.test(emailStatus);
 }
 
 export function FoxgenDeliveryForm({
@@ -74,6 +77,7 @@ export function FoxgenDeliveryForm({
   } | null>(null);
   const data = orderData(order.data);
   const botOrder = isBot(data);
+  const expectedChannels = orderDeliveryChannels(data, "approve_and_deliver");
   const emails = deliveryEmails(data);
   const destination = botOrder ? "Telegram chat" : "Email + Store account";
   const recipientHint = botOrder
@@ -100,7 +104,7 @@ export function FoxgenDeliveryForm({
         {deliveryResults && Object.keys(deliveryResults).length > 0 && (
           <div className="flex flex-wrap gap-2">
             {Object.entries(deliveryResults).map(([channel, status]) => (
-              <Badge key={channel} variant={isChannelSent(status) ? "success" : "danger"}>
+              <Badge key={channel} variant={isDeliveryChannelSent(status) ? "success" : "danger"}>
                 {formatChannelStatus(channel, status)}
               </Badge>
             ))}
@@ -129,7 +133,8 @@ export function FoxgenDeliveryForm({
     try {
       const result = await operate({ data: parsed.data });
       if (!result.ok) {
-        const failedOutcomes = result.delivery ?? result.channels ?? {};
+        const failedOutcomes =
+          filterDeliveryOutcomes(result.delivery ?? result.channels, expectedChannels) ?? {};
         if (result.code === "NOT_DELIVERED" || result.code === "DELIVERY_FAILED") {
           setFailedWarning({
             message:
@@ -149,13 +154,14 @@ export function FoxgenDeliveryForm({
         }
         return;
       }
-      const outcomes = result.delivery ?? result.channels ?? {};
+      const outcomes =
+        filterDeliveryOutcomes(result.delivery ?? result.channels, expectedChannels) ?? {};
       const entries = Object.entries(outcomes);
       const succeeded = entries.filter(
         ([channel, state]) =>
-          (channel === "telegram" || channel === "email") && isChannelSent(state),
+          (channel === "telegram" || channel === "email") && isDeliveryChannelSent(state),
       );
-      const failed = entries.filter(([, state]) => !isChannelSent(state));
+      const failed = entries.filter(([, state]) => !isDeliveryChannelSent(state));
       if (entries.length > 0 && succeeded.length === 0) {
         setFailedWarning({
           message:
@@ -217,6 +223,12 @@ export function FoxgenDeliveryForm({
                 </Badge>
               ))}
             </div>
+          )}
+          {hasMissingEmailProvider(failedWarning.outcomes) && (
+            <p className="text-xs text-destructive">
+              Email sending is not set up in the Store project yet. Configure an email provider in
+              the Store to deliver website orders by email.
+            </p>
           )}
         </div>
       )}
@@ -363,11 +375,17 @@ export function FoxgenDeliveryForm({
             Object.entries(failedWarning.outcomes).map(([channel, status]) => (
               <Badge
                 key={`failed:${channel}`}
-                variant={isChannelSent(status) ? "success" : "danger"}
+                variant={isDeliveryChannelSent(status) ? "success" : "danger"}
               >
                 {formatChannelStatus(channel, status)}
               </Badge>
             ))}
+          {hasMissingEmailProvider(failedWarning?.outcomes) && (
+            <p className="text-xs text-muted-foreground">
+              Email sending is not set up in the Store project yet. Configure an email provider in
+              the Store to deliver website orders by email.
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button
               variant="outline"

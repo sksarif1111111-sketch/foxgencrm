@@ -195,6 +195,34 @@ describe("Store form action safeguards", () => {
     expect(delivered).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Password")).toHaveValue("temporary-test-password");
   });
+  it("hides Telegram channel failures on website orders and explains missing Store email setup", async () => {
+    mocks.operate.mockResolvedValue({
+      ok: false,
+      code: "DELIVERY_FAILED",
+      error: "Delivery failed (Email: email provider not configured)",
+      delivery: { telegram: "no telegram", email: "email provider not configured" },
+    });
+    const webOrder = {
+      ...order,
+      data: {
+        channel: "website",
+        delivery_emails: ["bhuneshwersingh05@gmail.com"],
+      },
+    };
+    render(<FoxgenDeliveryForm order={webOrder} verified onDelivered={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("Email: email provider not configured").length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByText(/Telegram: no telegram/i)).toBeNull();
+    expect(
+      screen.getAllByText(/Email sending is not set up in the Store project yet/i).length,
+    ).toBeGreaterThan(0);
+  });
   it("refreshes a definitive state conflict while retaining credentials, then creates a new reviewed request", async () => {
     mocks.operate.mockResolvedValue({
       ok: false,

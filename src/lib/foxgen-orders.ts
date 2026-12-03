@@ -202,6 +202,33 @@ export function isBot(data: Record<string, unknown>) {
     String(data["channel"] ?? data["source"] ?? "").toLowerCase(),
   );
 }
+export type DeliveryChannel = "telegram" | "email" | "account";
+const SENT_DELIVERY_STATES = new Set(["sent", "delivered", "ok", "visible_in_my_orders"]);
+export function isDeliveryChannelSent(status: string): boolean {
+  return SENT_DELIVERY_STATES.has(status.toLowerCase());
+}
+export function orderDeliveryChannels(
+  data: Record<string, unknown>,
+  action?: FoxgenAction["action"],
+): DeliveryChannel[] {
+  if (action === "deliver_telegram") return ["telegram"];
+  if (action === "deliver_email") return ["email", "account"];
+  return isBot(data) ? ["telegram"] : ["email", "account"];
+}
+export function filterDeliveryOutcomes(
+  outcomes: Record<string, string> | undefined,
+  allowedChannels?: ReadonlyArray<DeliveryChannel>,
+): Record<string, string> | undefined {
+  if (!outcomes) return undefined;
+  const entries = Object.entries(outcomes);
+  if (!entries.length) return undefined;
+  if (!allowedChannels || !allowedChannels.length) return outcomes;
+  const allowed = new Set<string>(allowedChannels);
+  const relevant = entries.filter(
+    ([channel, status]) => allowed.has(channel) || isDeliveryChannelSent(status),
+  );
+  return relevant.length ? Object.fromEntries(relevant) : outcomes;
+}
 export function hasEmails(data: Record<string, unknown>) {
   return deliveryEmails(data).length > 0;
 }
