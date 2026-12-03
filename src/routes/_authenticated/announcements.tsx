@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -23,9 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import {
   ANNOUNCEMENT_MAX_LENGTH,
-  announcementCountdown,
   announcementPreview,
-  nextAnnouncementAt,
   type Announcement,
 } from "@/lib/announcements";
 import {
@@ -65,12 +63,6 @@ function AnnouncementsPage() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const audience = useQuery({
     queryKey: ["announcements", "audience"],
@@ -84,7 +76,6 @@ function AnnouncementsPage() {
   });
   const eligible = audience.data?.ok ? audience.data.eligibleCount : null;
   const broadcastsPaused = audience.data?.ok && audience.data.broadcastsEnabled === false;
-  const rateTarget = nextAnnouncementAt(history.data?.lastSentAt, now);
   const invalid = !message.trim() || message.trim().length > ANNOUNCEMENT_MAX_LENGTH;
 
   async function confirmSend() {
@@ -141,9 +132,7 @@ function AnnouncementsPage() {
             </span>
             <div>
               <h2 className="font-extrabold">New announcement</h2>
-              <p className="text-sm text-muted-foreground">
-                One successful broadcast per 24 hours.
-              </p>
+              <p className="text-sm text-muted-foreground">No CRM waiting period.</p>
             </div>
           </div>
           <div className="space-y-2">
@@ -164,14 +153,9 @@ function AnnouncementsPage() {
               }}
               placeholder="Write your announcement for Telegram bot users…"
               className="min-h-44 resize-y"
-              disabled={Boolean(rateTarget) || busy}
+              disabled={busy}
             />
           </div>
-          {rateTarget && (
-            <p className="mt-4 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm font-semibold text-warning-foreground">
-              Next announcement available in {announcementCountdown(rateTarget, now)}
-            </p>
-          )}
           {!online && (
             <p role="alert" className="mt-4 text-sm font-semibold text-destructive">
               Reconnect to the internet before broadcasting.
@@ -190,7 +174,6 @@ function AnnouncementsPage() {
             disabled={
               invalid ||
               busy ||
-              Boolean(rateTarget) ||
               !online ||
               Boolean(broadcastsPaused) ||
               eligible === null ||
@@ -239,7 +222,8 @@ function AnnouncementsPage() {
                 </p>
                 {audience.data.quietHours && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Quiet hours active — queued broadcasts deliver once quiet hours end.
+                    The Store is delaying broadcasts during quiet hours. Turn off quiet hours in the
+                    Store for immediate sending.
                   </p>
                 )}
               </>
@@ -289,58 +273,64 @@ function AnnouncementsPage() {
                 row.blocked_count === 0 &&
                 row.failed_count === 0;
               return (
-              <article key={row.id} className="rounded-lg border bg-card p-4 shadow-card">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="break-words font-semibold">{announcementPreview(row.message)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {format(new Date(row.sent_at), "d MMM yyyy, h:mm a")}
+                <article key={row.id} className="rounded-lg border bg-card p-4 shadow-card">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">
+                        {announcementPreview(row.message)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {format(new Date(row.sent_at), "d MMM yyyy, h:mm a")}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        row.status === "sent"
+                          ? "success"
+                          : row.status === "failed"
+                            ? "destructive"
+                            : "warning"
+                      }
+                    >
+                      {isQueued ? "queued" : row.status}
+                    </Badge>
+                  </div>
+                  {isQueued ? (
+                    <p className="mt-3 rounded-md bg-secondary p-2.5 text-sm text-muted-foreground">
+                      Queued for{" "}
+                      <span className="figure font-extrabold text-foreground">
+                        {row.eligible_count}
+                      </span>{" "}
+                      eligible users — Store delivers in the background.
                     </p>
-                  </div>
-                  <Badge
-                    variant={
-                      row.status === "sent"
-                        ? "success"
-                        : row.status === "failed"
-                          ? "destructive"
-                          : "warning"
-                    }
-                  >
-                    {isQueued ? "queued" : row.status}
-                  </Badge>
-                </div>
-                {isQueued ? (
-                  <p className="mt-3 rounded-md bg-secondary p-2.5 text-sm text-muted-foreground">
-                    Queued for <span className="figure font-extrabold text-foreground">{row.eligible_count}</span> eligible users — Store delivers in the background.
-                  </p>
-                ) : (
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-                    <div className="rounded-md bg-secondary p-2">
-                      <p className="figure font-extrabold">{row.sent_count}</p>
-                      <p className="text-xs text-muted-foreground">Sent</p>
+                  ) : (
+                    <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+                      <div className="rounded-md bg-secondary p-2">
+                        <p className="figure font-extrabold">{row.sent_count}</p>
+                        <p className="text-xs text-muted-foreground">Sent</p>
+                      </div>
+                      <div className="rounded-md bg-secondary p-2">
+                        <p className="figure font-extrabold">{row.blocked_count}</p>
+                        <p className="text-xs text-muted-foreground">Blocked</p>
+                      </div>
+                      <div className="rounded-md bg-secondary p-2">
+                        <p className="figure font-extrabold">{row.failed_count}</p>
+                        <p className="text-xs text-muted-foreground">Failed</p>
+                      </div>
                     </div>
-                    <div className="rounded-md bg-secondary p-2">
-                      <p className="figure font-extrabold">{row.blocked_count}</p>
-                      <p className="text-xs text-muted-foreground">Blocked</p>
-                    </div>
-                    <div className="rounded-md bg-secondary p-2">
-                      <p className="figure font-extrabold">{row.failed_count}</p>
-                      <p className="text-xs text-muted-foreground">Failed</p>
-                    </div>
-                  </div>
-                )}
-                {row.status !== "sent" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-4"
-                    disabled={busy || Boolean(rateTarget) || !online}
-                    onClick={() => retry(row)}
-                  >
-                    Retry same request
-                  </Button>
-                )}
-              </article>
+                  )}
+                  {row.status !== "sent" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-4"
+                      disabled={busy || !online}
+                      onClick={() => retry(row)}
+                    >
+                      Retry same request
+                    </Button>
+                  )}
+                </article>
               );
             })}
           </div>

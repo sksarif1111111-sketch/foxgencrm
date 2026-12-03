@@ -70,22 +70,15 @@ export const getAnnouncements = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     if (!(await isOwner(context.supabase, context.userId))) throw new Error("Forbidden");
-    const [history, setting] = await Promise.all([
-      context.supabase
-        .from("crm_announcements")
-        .select(
-          "id,request_id,message,sent_at,sent_count,blocked_count,failed_count,eligible_count,status,sent_by_admin",
-        )
-        .order("sent_at", { ascending: false })
-        .limit(50),
-      context.supabase
-        .from("settings")
-        .select("value")
-        .eq("key", "last_announcement_sent")
-        .maybeSingle(),
-    ]);
-    if (history.error || setting.error) throw new Error("Could not load announcement history.");
-    return { rows: history.data ?? [], lastSentAt: setting.data?.value ?? null };
+    const history = await context.supabase
+      .from("crm_announcements")
+      .select(
+        "id,request_id,message,sent_at,sent_count,blocked_count,failed_count,eligible_count,status,sent_by_admin",
+      )
+      .order("sent_at", { ascending: false })
+      .limit(50);
+    if (history.error) throw new Error("Could not load announcement history.");
+    return { rows: history.data ?? [] };
   });
 
 export const sendAnnouncement = createServerFn({ method: "POST" })
@@ -114,12 +107,14 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
         ...(nextAvailableAt ? { nextAvailableAt } : {}),
         error:
           code === "ANNOUNCEMENT_RATE_LIMIT"
-            ? "An announcement was already sent during the last 24 hours."
+            ? "The Store still has a broadcast waiting period. Remove it in the Store to send at any time."
             : code === "REQUEST_IN_PROGRESS"
               ? "Another announcement is still being processed. Retry it from history."
               : code === "MESSAGE_CHANGED"
                 ? "This request ID belongs to a different message. Start a new announcement."
-                : "Only the owner can send announcements.",
+                : code === "INVALID_MESSAGE"
+                  ? "Enter a message between 1 and 1000 characters."
+                  : "Only the owner can send announcements.",
       };
     }
 

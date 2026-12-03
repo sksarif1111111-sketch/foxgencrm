@@ -2,7 +2,6 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
 export const ANNOUNCEMENT_MAX_LENGTH = 1000;
-export const ANNOUNCEMENT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export const AnnouncementInputSchema = z
   .object({
@@ -25,22 +24,6 @@ export type AnnouncementCounts = {
   blockedCount: number;
   failedCount: number;
 };
-
-export function nextAnnouncementAt(
-  lastSentAt: string | null | undefined,
-  now = Date.now(),
-): string | null {
-  if (!lastSentAt) return null;
-  const sent = Date.parse(lastSentAt);
-  if (!Number.isFinite(sent)) return null;
-  const next = sent + ANNOUNCEMENT_INTERVAL_MS;
-  return next > now ? new Date(next).toISOString() : null;
-}
-
-export function announcementCountdown(target: string, now = Date.now()): string {
-  const remainingMinutes = Math.max(0, Math.ceil((Date.parse(target) - now) / (60 * 1000)));
-  return `${Math.floor(remainingMinutes / 60)}h ${remainingMinutes % 60}m`;
-}
 
 export function announcementPreview(message: string): string {
   const characters = Array.from(message.trim());

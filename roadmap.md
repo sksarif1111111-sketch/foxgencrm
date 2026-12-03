@@ -6,11 +6,14 @@
 
 # Telegram announcements
 
+- [x] Remove CRM daily/minute cooldown and cross-request waiting gates while preserving per-request duplicate protection.
+- [x] Verify 28 related tests and owner phone composer/confirmation/cancel: send enabled, no countdown, no overflow or runtime errors; no broadcast sent. Store still reports quiet hours active.
+- [ ] Disable Store quiet hours and any Store cooldown; verify immediate real receipt (blocked: Store project not accessible from this workspace, no authorized live message).
 - [x] Add owner-only Announcements navigation, 1000-character composer, Telegram preview, confirmation and responsive history.
-- [x] Add durable announcement history and an atomic rolling 24-hour send limit using the existing settings table.
+- [x] Add durable announcement history; owner-initiated sends now have no CRM cooldown.
 - [x] Call a Store-owned, idempotent broadcast action with dry-run audience counts and bounded aggregate results; never expose the bot token or audience rows to the CRM browser.
 - [x] Test authorization, limits, payload/idempotency, result summaries and phone confirmation/cancel; all 158 tests passed and no live broadcast was sent.
-- [ ] Enable real broadcasts (blocked: the Store returned HTTP 400 because broadcast_announcement is not implemented there; apply .lovable/reviews/telegram-announcements.md in the Store project, then obtain explicit approval for a real broadcast).
+- [x] Enable Store audience compatibility and queued response handling; no live broadcast sent during verification.
 
 # Telegram delivery repair
 

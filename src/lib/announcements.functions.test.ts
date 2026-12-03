@@ -63,18 +63,19 @@ describe("owner-only Store announcements", () => {
     expect(context.supabase.rpc).toHaveBeenCalledTimes(1);
   });
 
-  it("enforces the rolling 24-hour limit before calling the Store", async () => {
-    const context = ownerContext(true, {
-      ok: false,
-      code: "ANNOUNCEMENT_RATE_LIMIT",
-      next_available_at: "2026-12-03T12:00:00.000Z",
+  it("allows two distinct announcements immediately without a daily or minute cooldown", async () => {
+    const context = ownerContext();
+    expect((await callSend({ data: announcementInput, context }))["ok"]).toBe(true);
+    const nextInput = {
+      message: "A second immediate announcement",
+      request_id: "a9991bde-8d84-443f-9227-a889e18f6dfd",
+    };
+    expect((await callSend({ data: nextInput, context }))["ok"]).toBe(true);
+    expect(mocks.action).toHaveBeenCalledTimes(2);
+    expect(mocks.action).toHaveBeenLastCalledWith({
+      action: "broadcast_announcement",
+      ...nextInput,
     });
-    expect(await callSend({ data: announcementInput, context })).toMatchObject({
-      ok: false,
-      code: "ANNOUNCEMENT_RATE_LIMIT",
-      nextAvailableAt: "2026-12-03T12:00:00.000Z",
-    });
-    expect(mocks.action).not.toHaveBeenCalled();
   });
 
   it("sends once with a stable idempotency key and stores the real aggregate result", async () => {
