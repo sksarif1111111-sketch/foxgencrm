@@ -66,7 +66,11 @@ export function FoxgenRejectOrder({
       setReason("");
       setAction(null);
       retry.current = null;
-      toast.success("Store confirmed order rejection");
+      toast.success(
+        isBot(data)
+          ? "Order rejected — notice dispatched via Telegram chat"
+          : "Order rejected — notice dispatched via email and store account",
+      );
       await qc.invalidateQueries({ queryKey: ["foxgen"] });
     } catch {
       setError(
@@ -106,8 +110,8 @@ export function FoxgenRejectOrder({
               {String(data["order_number"] ?? order.external_id)} · The Store will handle rejection
               and the reason notification{" "}
               {isBot(data)
-                ? "via Telegram chat. No customer email is required."
-                : "via the customer's website notification channels."}
+                ? "via Telegram chat (no customer email required). Send the rejection reason in plain English."
+                : "via email and store account. Send the rejection reason in plain English."}
             </DialogDescription>
           </DialogHeader>
           {action ? (
@@ -143,6 +147,7 @@ export function FoxgenRejectOrder({
                 required
                 rows={5}
                 maxLength={500}
+                placeholder="Write the rejection reason in plain English…"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />

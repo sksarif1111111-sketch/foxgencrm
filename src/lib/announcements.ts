@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
-export const ANNOUNCEMENT_MAX_LENGTH = 1000;
+export const ANNOUNCEMENT_MAX_LENGTH = 3500;
 
 export const AnnouncementInputSchema = z
   .object({

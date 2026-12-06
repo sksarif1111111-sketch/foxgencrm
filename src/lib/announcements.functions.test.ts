@@ -134,7 +134,6 @@ describe("owner-only Store announcements", () => {
       blocked_count: 12,
       opted_out_count: 4,
       broadcasts_enabled: true,
-      quiet_hours: true,
     });
     const context = ownerContext();
     expect(await callAudience({ context })).toEqual({
@@ -143,21 +142,19 @@ describe("owner-only Store announcements", () => {
       blockedCount: 12,
       optedOutCount: 4,
       broadcastsEnabled: true,
-      quietHours: true,
     });
     expect(mocks.action).toHaveBeenCalledWith(
       expect.objectContaining({ action: "broadcast_announcement", dry_run: true }),
     );
   });
 
-  it("completes and records immediate Store background delivery without quiet hours", async () => {
+  it("completes and records 24/7 queued and delivering Store responses", async () => {
     mocks.action.mockResolvedValue({
       ok: true,
-      status: "sending",
+      status: "queued",
       eligible_count: 899,
       blocked_count: 31,
       opted_out_count: 20,
-      quiet_hours: false,
     });
     const context = ownerContext();
     expect(await callSend({ data: announcementInput, context })).toEqual({
@@ -174,6 +171,20 @@ describe("owner-only Store announcements", () => {
       _sent_count: 0,
       _blocked_count: 0,
       _failed_count: 0,
+    });
+
+    mocks.action.mockResolvedValue({
+      ok: true,
+      delivering: true,
+      eligible_count: 899,
+    });
+    expect(await callSend({ data: announcementInput, context })).toEqual({
+      ok: true,
+      delivering: true,
+      eligibleCount: 899,
+      sentCount: 0,
+      blockedCount: 0,
+      failedCount: 0,
     });
   });
 });

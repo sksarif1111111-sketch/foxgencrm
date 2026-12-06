@@ -79,7 +79,7 @@ export function FoxgenDeliveryForm({
   const botOrder = isBot(data);
   const expectedChannels = orderDeliveryChannels(data, "approve_and_deliver");
   const emails = deliveryEmails(data);
-  const destination = botOrder ? "Telegram chat" : "Email + Store account";
+  const destination = botOrder ? "Telegram bot chat" : "Email + Store account";
   const recipientHint = botOrder
     ? data["telegram_username"]
       ? `@${String(data["telegram_username"]).replace(/^@/, "")}`
@@ -202,6 +202,9 @@ export function FoxgenDeliveryForm({
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
         Delivery destination: <span className="font-semibold text-foreground">{destination}</span>
         {recipientHint ? ` (${recipientHint})` : ""}
+        {botOrder
+          ? " — credentials will be sent directly to the customer's Telegram bot chat, followed by the automated thank-you note."
+          : ""}
       </p>
       <div className="mb-4">
         <DeliveryEmail emails={emails} data={data} />

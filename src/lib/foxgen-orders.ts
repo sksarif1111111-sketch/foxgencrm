@@ -274,7 +274,7 @@ export function allowedAction(action: FoxgenAction["action"], order: FoxgenOrder
     timestamp(d["confirmed_at"]) !== null;
   if (action === "add_fulfillment") return approved;
   if (!approved || d["has_fulfillment"] !== true) return false;
-  return action === "deliver_email" ? hasEmails(d) : isBot(d) || !!d["telegram_user_id"];
+  return action === "deliver_email" ? !isBot(d) && hasEmails(d) : isBot(d) || !!d["telegram_user_id"];
 }
 export function foxgenMetrics(orders: FoxgenOrder[], now: number) {
   let overdue = 0,

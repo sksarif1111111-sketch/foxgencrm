@@ -80,4 +80,21 @@ describe("Store rejection safeguards", () => {
     expect(mocks.operate).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
+  it("explains Telegram chat notification for bot orders and email + store account for website orders in plain English", () => {
+    const view = render(<FoxgenRejectOrder order={order} onRejected={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Reject$/ }));
+    expect(screen.getByText(/via Telegram chat/i)).toBeInTheDocument();
+    expect(screen.getByText(/plain English/i)).toBeInTheDocument();
+    view.unmount();
+
+    const webOrder: FoxgenOrder = {
+      ...order,
+      status: "under_review",
+      data: { channel: "website", delivery_emails: ["buyer@example.test"] },
+    };
+    render(<FoxgenRejectOrder order={webOrder} onRejected={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Reject$/ }));
+    expect(screen.getByText(/via email and store account/i)).toBeInTheDocument();
+    expect(screen.getByText(/plain English/i)).toBeInTheDocument();
+  });
 });

@@ -3,7 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { callFoxgenAction } from "./foxgen-actions.server";
-import { AnnouncementInputSchema, type AnnouncementCounts } from "./announcements";
+import {
+  ANNOUNCEMENT_MAX_LENGTH,
+  AnnouncementInputSchema,
+  type AnnouncementCounts,
+} from "./announcements";
 
 type CountRecord = Record<string, unknown>;
 
@@ -62,7 +66,6 @@ export const getAnnouncementAudience = createServerFn({ method: "POST" })
       blockedCount: countValue(result.blocked_count) ?? 0,
       optedOutCount: countValue(result.opted_out_count) ?? 0,
       broadcastsEnabled: result.broadcasts_enabled ?? true,
-      quietHours: result.quiet_hours ?? false,
     };
   });
 
@@ -113,7 +116,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
               : code === "MESSAGE_CHANGED"
                 ? "This request ID belongs to a different message. Start a new announcement."
                 : code === "INVALID_MESSAGE"
-                  ? "Enter a message between 1 and 1000 characters."
+                  ? `Enter a message between 1 and ${ANNOUNCEMENT_MAX_LENGTH} characters.`
                   : "Only the owner can send announcements.",
       };
     }
@@ -148,7 +151,8 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
       return { ...result, retryable: true };
     }
 
-    const isDelivering = result.status === "sending" || result.status === "queued";
+    const isDelivering =
+      result.delivering === true || result.status === "sending" || result.status === "queued";
     const directCounts = resultCounts(result);
     const deliveringEligible =
       isDelivering && !directCounts ? countValue(result.eligible_count) : null;
@@ -186,6 +190,5 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
       ok: true as const,
       ...counts,
       ...(deliveringEligible !== null ? { delivering: true as const } : {}),
-      ...(result.quiet_hours ? { quietHours: true as const } : {}),
     };
   });

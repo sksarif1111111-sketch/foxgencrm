@@ -57,6 +57,13 @@
       "when": 1796338601556,
       "tag": "0007_remove_announcement_cooldown",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796582555148,
+      "tag": "0008_increase_announcement_max_length_3500",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ export type ActionResult =
       failed_count?: number;
       opted_out_count?: number;
       status?: "sending" | "queued" | "sent";
+      delivering?: boolean;
       broadcasts_enabled?: boolean;
       quiet_hours?: boolean;
     }
@@ -317,6 +318,8 @@ export async function callFoxgenAction(
               ? ("sending" as const)
               : undefined
         : undefined;
+    const delivering =
+      "delivering" in body && typeof body.delivering === "boolean" ? body.delivering : undefined;
     const broadcastsEnabled =
       "broadcasts_enabled" in body && typeof body.broadcasts_enabled === "boolean"
         ? body.broadcasts_enabled
@@ -338,6 +341,7 @@ export async function callFoxgenAction(
       ...(failedCount !== undefined ? { failed_count: failedCount } : {}),
       ...(optedOutCount !== undefined ? { opted_out_count: optedOutCount } : {}),
       ...(broadcastStatus ? { status: broadcastStatus } : {}),
+      ...(delivering !== undefined ? { delivering } : {}),
       ...(broadcastsEnabled !== undefined ? { broadcasts_enabled: broadcastsEnabled } : {}),
       ...(quietHours !== undefined ? { quiet_hours: quietHours } : {}),
     };

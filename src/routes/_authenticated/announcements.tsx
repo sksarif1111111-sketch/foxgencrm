@@ -94,9 +94,7 @@ function AnnouncementsPage() {
       }
       toast.success(
         "delivering" in result && result.delivering
-          ? "quietHours" in result && result.quietHours
-            ? `Announcement sent to Store for ${result.eligibleCount} users (Store quiet hours is still active)`
-            : `Sending directly to ${result.eligibleCount} bot users — delivery takes a few minutes`
+          ? `Queued for delivery to ${result.eligibleCount} bot users (sent 1-by-1 in background)`
           : `Sent to ${result.sentCount} users, ${result.blockedCount} blocked, ${result.failedCount} failed`,
       );
       setMessage("");
@@ -133,7 +131,8 @@ function AnnouncementsPage() {
             <div>
               <h2 className="font-extrabold">New announcement</h2>
               <p className="text-sm text-muted-foreground">
-                Global 24/7 — sends immediately with no waiting period.
+                Global 24/7 — queued for 1-by-1 background delivery with no daily cap (up to{" "}
+                {ANNOUNCEMENT_MAX_LENGTH.toLocaleString()} characters).
               </p>
             </div>
           </div>
@@ -222,12 +221,6 @@ function AnnouncementsPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {audience.data.blockedCount} blocked · {audience.data.optedOutCount} opted out
                 </p>
-                {audience.data.quietHours && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    The Store is delaying broadcasts during quiet hours. Turn off quiet hours in the
-                    Store for immediate sending.
-                  </p>
-                )}
               </>
             ) : (
               <p role="alert" className="mt-3 text-sm text-destructive">
@@ -294,16 +287,16 @@ function AnnouncementsPage() {
                             : "warning"
                       }
                     >
-                      {isDelivering ? "sending" : row.status}
+                      {isDelivering ? "queued" : row.status}
                     </Badge>
                   </div>
                   {isDelivering ? (
                     <p className="mt-3 rounded-md bg-secondary p-2.5 text-sm text-muted-foreground">
-                      Sending directly to{" "}
+                      Queued for delivery to{" "}
                       <span className="figure font-extrabold text-foreground">
                         {row.eligible_count}
                       </span>{" "}
-                      bot users — delivery completes in a few minutes.
+                      bot users (sent 1-by-1 in background).
                     </p>
                   ) : (
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">

@@ -173,6 +173,41 @@ describe("Store form action safeguards", () => {
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.getByText("Telegram: sent")).toBeTruthy();
   });
+  it("never shows missing-email warnings on Telegram bot orders and renders channel badges from channels responses", async () => {
+    mocks.operate.mockResolvedValue({ ok: true, channels: { telegram: "sent" } });
+    const delivered = vi.fn();
+    render(<FoxgenDeliveryForm order={order} verified onDelivered={delivered} />);
+    expect(screen.queryByText(/No email provided/i)).toBeNull();
+    expect(
+      screen.getByText(
+        /credentials will be sent directly to the customer's Telegram bot chat, followed by the automated thank-you note/i,
+      ),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    expect(screen.queryByText(/No email provided/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(delivered).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Telegram: sent")).toBeTruthy();
+  });
+  it("renders Email: sent badge when Store confirms website delivery via channels", async () => {
+    mocks.operate.mockResolvedValue({ ok: true, channels: { email: "sent" } });
+    const delivered = vi.fn();
+    const webOrder = {
+      ...order,
+      data: { channel: "website", delivery_emails: ["buyer@example.test"] },
+    };
+    render(<FoxgenDeliveryForm order={webOrder} verified onDelivered={delivered} />);
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "temporary-test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve & Deliver" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm & Deliver" }));
+    await waitFor(() => expect(delivered).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Email: sent")).toBeTruthy();
+  });
   it("preserves the same delivery request and credentials after a channel failure", async () => {
     mocks.operate.mockResolvedValue({
       ok: false,
